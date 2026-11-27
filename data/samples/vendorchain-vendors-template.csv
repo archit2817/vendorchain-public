@@ -1,0 +1,4 @@
+name,role_category,access_level,data_classes,catalog_slug,can_reach,strength
+My POS vendor,payments,admin,financial|customer,,Your business,1.0
+My payroll vendor,payroll,write,pii|financial,,Your business,0.7
+My IT helper,it_support,remote_admin,credentials|internal,,My POS vendor|Your business,0.85

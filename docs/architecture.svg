@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" role="img" aria-labelledby="title desc">
+  <title id="title">VendorChain technical architecture</title>
+  <desc id="desc">Hexagonal architecture: adapters, application services, domain scoring, and SQLite infrastructure.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5a6b64"/>
+    </marker>
+    <style type="text/css"><![CDATA[
+      .bg { fill: #f4f7f5; }
+      .band { fill: #ffffff; stroke: #c9d5cf; stroke-width: 1; }
+      .band-label {
+        fill: #5a6b64;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+      .title {
+        fill: #14352c;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 28px;
+        font-weight: 600;
+      }
+      .subtitle {
+        fill: #5a6b64;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 14px;
+      }
+      .box {
+        fill: #ffffff;
+        stroke: #2f5d4e;
+        stroke-width: 1.5;
+      }
+      .box-domain {
+        fill: #e8f4ee;
+        stroke: #1f7a5c;
+        stroke-width: 1.75;
+      }
+      .box-infra {
+        fill: #f7f3ea;
+        stroke: #8a7348;
+        stroke-width: 1.5;
+      }
+      .box-title {
+        fill: #14352c;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .box-sub {
+        fill: #5a6b64;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 11px;
+      }
+      .flow {
+        fill: none;
+        stroke: #5a6b64;
+        stroke-width: 1.6;
+        marker-end: url(#arrow);
+      }
+      .flow-soft {
+        fill: none;
+        stroke: #9aa89f;
+        stroke-width: 1.3;
+        stroke-dasharray: 5 4;
+        marker-end: url(#arrow);
+      }
+      .note {
+        fill: #5a6b64;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 12px;
+      }
+      .footer {
+        fill: #7a8a83;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 11px;
+      }
+    ]]></style>
+  </defs>
+
+  <rect class="bg" width="960" height="720"/>
+
+  <text class="title" x="40" y="42">VendorChain - technical architecture</text>
+  <text class="subtitle" x="40" y="66">Hexagonal core | FastAPI web | SQLite system of record | Scoring v1 (Access x Weakness x Damage)</text>
+
+  <!-- Band: Adapters -->
+  <rect class="band" x="28" y="92" width="904" height="110" rx="14" ry="14"/>
+  <text class="band-label" x="48" y="118">1. ADAPTERS (entry points)</text>
+
+  <rect class="box" x="70" y="136" width="360" height="48" rx="10" ry="10"/>
+  <text class="box-title" x="250" y="157" text-anchor="middle">Web UI</text>
+  <text class="box-sub" x="250" y="174" text-anchor="middle">FastAPI + HTML / CSS / JS  |  REST JSON API</text>
+
+  <rect class="box" x="530" y="136" width="360" height="48" rx="10" ry="10"/>
+  <text class="box-title" x="710" y="157" text-anchor="middle">CLI / eval harness</text>
+  <text class="box-sub" x="710" y="174" text-anchor="middle">fixture evaluation  |  SoK tables</text>
+
+  <!-- Band: Application -->
+  <rect class="band" x="28" y="220" width="904" height="150" rx="14" ry="14"/>
+  <text class="band-label" x="48" y="246">2. APPLICATION SERVICES (use cases + authz)</text>
+
+  <rect class="box" x="48" y="266" width="150" height="78" rx="10" ry="10"/>
+  <text class="box-title" x="123" y="298" text-anchor="middle">AuthService</text>
+  <text class="box-sub" x="123" y="316" text-anchor="middle">register / login</text>
+  <text class="box-sub" x="123" y="330" text-anchor="middle">sessions | argon2id</text>
+
+  <rect class="box" x="218" y="266" width="150" height="78" rx="10" ry="10"/>
+  <text class="box-title" x="293" y="298" text-anchor="middle">OrgService</text>
+  <text class="box-sub" x="293" y="316" text-anchor="middle">businesses</text>
+  <text class="box-sub" x="293" y="330" text-anchor="middle">members / invites</text>
+
+  <rect class="box" x="388" y="266" width="150" height="78" rx="10" ry="10"/>
+  <text class="box-title" x="463" y="298" text-anchor="middle">VendorGraph</text>
+  <text class="box-sub" x="463" y="316" text-anchor="middle">vendors + edges</text>
+  <text class="box-sub" x="463" y="330" text-anchor="middle">CSV import helper</text>
+
+  <rect class="box" x="558" y="266" width="170" height="78" rx="10" ry="10"/>
+  <text class="box-title" x="643" y="298" text-anchor="middle">AssessmentService</text>
+  <text class="box-sub" x="643" y="316" text-anchor="middle">baseline ranking</text>
+  <text class="box-sub" x="643" y="330" text-anchor="middle">what-if scenarios</text>
+
+  <rect class="box" x="752" y="266" width="150" height="78" rx="10" ry="10"/>
+  <text class="box-title" x="827" y="298" text-anchor="middle">CSV import</text>
+  <text class="box-sub" x="827" y="316" text-anchor="middle">vendors + can_reach</text>
+  <text class="box-sub" x="827" y="330" text-anchor="middle">writes via VendorGraph</text>
+
+  <!-- Band: Domain -->
+  <rect class="band" x="28" y="392" width="904" height="140" rx="14" ry="14"/>
+  <text class="band-label" x="48" y="418">3. DOMAIN (pure scoring - no web / SQL imports)</text>
+
+  <rect class="box-domain" x="120" y="440" width="220" height="70" rx="10" ry="10"/>
+  <text class="box-title" x="230" y="470" text-anchor="middle">ScoringModel v1</text>
+  <text class="box-sub" x="230" y="490" text-anchor="middle">Access x Weakness x Damage</text>
+
+  <rect class="box-domain" x="370" y="440" width="220" height="70" rx="10" ry="10"/>
+  <text class="box-title" x="480" y="470" text-anchor="middle">ChainPropagator</text>
+  <text class="box-sub" x="480" y="490" text-anchor="middle">path influx + explainability</text>
+
+  <rect class="box-domain" x="620" y="440" width="220" height="70" rx="10" ry="10"/>
+  <text class="box-title" x="730" y="470" text-anchor="middle">RecommendationPolicy</text>
+  <text class="box-sub" x="730" y="490" text-anchor="middle">remove / limit / watch (+ controls)</text>
+
+  <!-- Band: Infrastructure -->
+  <rect class="band" x="28" y="554" width="904" height="120" rx="14" ry="14"/>
+  <text class="band-label" x="48" y="580">4. INFRASTRUCTURE (persistence)</text>
+
+  <rect class="box-infra" x="120" y="600" width="300" height="52" rx="10" ry="10"/>
+  <text class="box-title" x="270" y="622" text-anchor="middle">SQLAlchemy repos</text>
+  <text class="box-sub" x="270" y="638" text-anchor="middle">ports implemented here</text>
+
+  <rect class="box-infra" x="460" y="600" width="220" height="52" rx="10" ry="10"/>
+  <text class="box-title" x="570" y="622" text-anchor="middle">SQLite</text>
+  <text class="box-sub" x="570" y="638" text-anchor="middle">data/vendorchain.db</text>
+
+  <rect class="box-infra" x="720" y="600" width="180" height="52" rx="10" ry="10"/>
+  <text class="box-title" x="810" y="622" text-anchor="middle">Catalog JSON</text>
+  <text class="box-sub" x="810" y="638" text-anchor="middle">seed -&gt; catalog_vendors</text>
+
+  <!-- Flows -->
+  <path class="flow" d="M250 184 L250 220"/>
+  <path class="flow" d="M710 184 L643 266"/>
+
+  <path class="flow" d="M643 344 L480 440"/>
+  <path class="flow" d="M620 344 L230 440"/>
+  <path class="flow" d="M680 344 L730 440"/>
+
+  <path class="flow" d="M463 344 L270 600"/>
+  <path class="flow" d="M123 344 L200 600"/>
+  <path class="flow" d="M293 344 L240 600"/>
+
+  <path class="flow" d="M420 626 L460 626"/>
+  <path class="flow-soft" d="M810 600 L810 560 L570 560 L570 600"/>
+
+  <text class="note" x="40" y="698">Dependency rule: outer layers depend inward. Domain never imports FastAPI or SQLAlchemy.</text>
+  <text class="footer" x="920" y="698" text-anchor="end">VendorChain - shareable architecture diagram</text>
+</svg>

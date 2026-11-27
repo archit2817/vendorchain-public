@@ -1,0 +1,55 @@
+{
+  "name": "Target 2013 Replay",
+  "slug": "target-2013-replay",
+  "industry": "retail",
+  "data_criticality": 0.95,
+  "size_band": "enterprise",
+  "ground_truth_high_chain": ["Fazio Mechanical (HVAC)"],
+  "vendors": [
+    {
+      "key": "fazio",
+      "name": "Fazio Mechanical (HVAC)",
+      "catalog_slug": "fazio-mechanical",
+      "role_category": "hvac",
+      "access_level": "remote_admin",
+      "data_classes": ["credentials", "internal"],
+      "controls": [],
+      "unverified": false
+    },
+    {
+      "key": "pos",
+      "name": "POS / Cardholder Environment",
+      "catalog_slug": null,
+      "role_category": "payments",
+      "access_level": "admin",
+      "data_classes": ["financial", "customer", "pii"],
+      "controls": [],
+      "unverified": true
+    },
+    {
+      "key": "email",
+      "name": "Corporate Email",
+      "catalog_slug": "microsoft-365",
+      "role_category": "email",
+      "access_level": "write",
+      "data_classes": ["internal", "pii"],
+      "controls": []
+    },
+    {
+      "key": "supplier_portal",
+      "name": "Supplier Billing Portal",
+      "catalog_slug": null,
+      "role_category": "billing",
+      "access_level": "read",
+      "data_classes": ["financial", "internal"],
+      "controls": [],
+      "unverified": true
+    }
+  ],
+  "edges": [
+    {"from": "fazio", "to": "pos", "strength": 0.95, "attack_path_tag": "remote_access"},
+    {"from": "pos", "to": null, "strength": 1.0, "attack_path_tag": "stolen_login"},
+    {"from": "email", "to": null, "strength": 0.6, "attack_path_tag": "stolen_login"},
+    {"from": "supplier_portal", "to": null, "strength": 0.4, "attack_path_tag": "data_at_rest"}
+  ]
+}

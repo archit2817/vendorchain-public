@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vendorchain"
+version = "0.1.0"
+description = "VendorChain — multi-user third-party risk scoring with chain propagation"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "sqlalchemy>=2.0.36",
+  "alembic>=1.14.0",
+  "pydantic>=2.10.0",
+  "pydantic-settings>=2.6.0",
+  "argon2-cffi>=23.1.0",
+  "networkx>=3.4.2",
+  "pyyaml>=6.0.2",
+  "streamlit>=1.40.0",
+  "pandas>=2.2.0",
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "python-multipart>=0.0.12",
+  "itsdangerous>=2.2.0",
+  "jinja2>=3.1.4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-cov>=6.0.0",
+  "pip-audit>=2.7.0",
+  "ruff>=0.8.0",
+]
+
+[project.scripts]
+vendorchain-eval = "vendorchain.adapters.cli.evaluate_fixture:main"
+vendorchain-seed = "vendorchain.infrastructure.seed:main"
+vendorchain-init-db = "vendorchain.infrastructure.db:init_db_main"
+vendorchain-web = "vendorchain.adapters.web.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vendorchain = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

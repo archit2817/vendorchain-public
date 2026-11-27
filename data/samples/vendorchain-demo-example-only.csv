@@ -1,0 +1,7 @@
+name,role_category,access_level,data_classes,catalog_slug,can_reach,strength
+Toast POS,payments,admin,financial|customer|pii,toast,Your business,1.0
+Gusto Payroll,payroll,write,pii|financial,gusto,Your business,0.7
+Mailchimp,email,read,customer|pii,mailchimp,Your business,0.5
+Square Online Site,website,write,public|customer,square,Your business,0.6
+Local IT MSP,it_support,remote_admin,credentials|internal,local-msp,Toast POS|Gusto Payroll|Your business,0.85
+CoolAir HVAC Portal,hvac,read,internal,,Local IT MSP,0.4

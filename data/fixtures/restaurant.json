@@ -1,0 +1,74 @@
+{
+  "name": "River Bend Bistro",
+  "slug": "river-bend-bistro",
+  "industry": "restaurant",
+  "data_criticality": 0.65,
+  "size_band": "small",
+  "ground_truth_high_chain": ["Local IT MSP"],
+  "vendors": [
+    {
+      "key": "toast",
+      "name": "Toast POS",
+      "catalog_slug": "toast",
+      "role_category": "payments",
+      "access_level": "admin",
+      "data_classes": ["financial", "customer", "pii"],
+      "controls": []
+    },
+    {
+      "key": "gusto",
+      "name": "Gusto Payroll",
+      "catalog_slug": "gusto",
+      "role_category": "payroll",
+      "access_level": "write",
+      "data_classes": ["pii", "financial"],
+      "controls": ["mfa_enforced"]
+    },
+    {
+      "key": "mailchimp",
+      "name": "Mailchimp",
+      "catalog_slug": "mailchimp",
+      "role_category": "email",
+      "access_level": "read",
+      "data_classes": ["customer", "pii"],
+      "controls": []
+    },
+    {
+      "key": "website",
+      "name": "Square Online Site",
+      "catalog_slug": "square",
+      "role_category": "website",
+      "access_level": "write",
+      "data_classes": ["public", "customer"],
+      "controls": []
+    },
+    {
+      "key": "msp",
+      "name": "Local IT MSP",
+      "catalog_slug": "local-msp",
+      "role_category": "it_support",
+      "access_level": "remote_admin",
+      "data_classes": ["credentials", "internal"],
+      "controls": [],
+      "unverified": false
+    },
+    {
+      "key": "hvac",
+      "name": "CoolAir HVAC Portal",
+      "catalog_slug": null,
+      "role_category": "hvac",
+      "access_level": "read",
+      "data_classes": ["internal"],
+      "controls": [],
+      "unverified": true
+    }
+  ],
+  "edges": [
+    {"from": "msp", "to": "toast", "strength": 0.85, "attack_path_tag": "remote_access"},
+    {"from": "msp", "to": "gusto", "strength": 0.7, "attack_path_tag": "remote_access"},
+    {"from": "msp", "to": null, "strength": 0.9, "attack_path_tag": "remote_access"},
+    {"from": "toast", "to": null, "strength": 1.0, "attack_path_tag": "data_at_rest"},
+    {"from": "hvac", "to": "msp", "strength": 0.4, "attack_path_tag": "stolen_login"},
+    {"from": "mailchimp", "to": null, "strength": 0.5, "attack_path_tag": "data_at_rest"}
+  ]
+}

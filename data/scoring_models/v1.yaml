@@ -1,0 +1,58 @@
+version: "v1"
+description: "NIST SP 800-30 shaped weighted geometric mean with chain influx"
+weights:
+  access: 0.35
+  weakness: 0.35
+  damage: 0.30
+access_level:
+  none: 0.0
+  read: 0.35
+  write: 0.55
+  admin: 0.8
+  remote_admin: 1.0
+role_category:
+  billing: 0.55
+  payroll: 0.75
+  it_support: 0.9
+  email: 0.65
+  website: 0.4
+  payments: 0.7
+  cloud: 0.8
+  security: 0.85
+  hvac: 0.45
+  other: 0.4
+data_class:
+  public: 0.05
+  internal: 0.25
+  pii: 0.7
+  financial: 0.8
+  credentials: 0.95
+  customer: 0.75
+controls:
+  mfa_enforced: 0.25
+  ip_allowlist: 0.15
+  least_privilege: 0.2
+  network_segmentation: 0.2
+  monitoring: 0.1
+mfa_support:
+  unknown: 0.0
+  none: 0.25
+  optional: 0.05
+  required: -0.15
+unknown_vendor_penalty: 0.35
+unknown_confidence: 0.25
+breach_weight: 0.12
+cert_bonus: 0.08
+chain:
+  damping: 0.85
+  max_iterations: 32
+  epsilon: 0.0001
+  path_attenuation_cutoff: 0.02
+  top_k_paths: 3
+  max_path_depth: 6
+recommendations:
+  remove_chain_risk: 0.75
+  limit_chain_risk: 0.45
+  remove_standalone: 0.7
+  limit_standalone: 0.4
+  remote_access_limit: true

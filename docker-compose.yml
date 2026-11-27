@@ -1,0 +1,14 @@
+services:
+  vendorchain:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      VENDORCHAIN_DATABASE_URL: sqlite:////app/data/vendorchain.db
+      VENDORCHAIN_SECRET_KEY: ${VENDORCHAIN_SECRET_KEY:-dev-compose-secret-change-me}
+    volumes:
+      - vc_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  vc_data:

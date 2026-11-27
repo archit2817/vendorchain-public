@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Workspace · VendorChain</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="side">
+      <div class="brand">VendorChain</div>
+      <div class="email" id="user-email"></div>
+      <label>Your business</label>
+      <select id="org-select"></select>
+      <nav class="nav">
+        <button type="button" data-view="home" class="on">Home</button>
+        <button type="button" data-view="vendors">Vendors</button>
+        <button type="button" data-view="links">Who connects</button>
+        <button type="button" data-view="rank">Your ranking</button>
+        <button type="button" data-view="fix">Try a fix</button>
+        <button type="button" data-view="examples">Try an example</button>
+      </nav>
+      <div style="margin-top:1rem">
+        <div class="check" id="c1">○ Listed vendors</div>
+        <div class="check" id="c2">○ Mapped connections</div>
+        <div class="check" id="c3">○ Saw ranking</div>
+      </div>
+      <button class="btn-out" id="logout" type="button">Log out</button>
+    </aside>
+
+    <main class="main">
+      <div id="example-banner" class="example-banner hidden">
+        You’re viewing a <strong>sample example</strong> — not your real business.
+        <button type="button" class="btn-quiet" id="back-to-mine" style="margin-left:.5rem">Back to my business</button>
+      </div>
+      <section id="view-setup" class="hidden">
+        <h1>Tell us about your business</h1>
+        <p class="lede">Then list the outside vendors you use — or open a sample.</p>
+        <div class="panel">
+          <div class="row">
+            <div>
+              <label>Business name</label>
+              <input id="new-org-name" placeholder="River Bend Bistro" />
+            </div>
+            <div>
+              <label>Short id</label>
+              <input id="new-org-slug" placeholder="river-bend-bistro" />
+            </div>
+          </div>
+          <label>Kind of business</label>
+          <select id="new-org-industry">
+            <option>restaurant</option><option>retail</option><option>saas</option>
+            <option>healthcare</option><option>finance</option><option>other</option>
+          </select>
+          <label>If customer info leaked, how bad? (0–1)</label>
+          <input id="new-org-crit" type="number" min="0" max="1" step="0.05" value="0.6" />
+          <div style="margin-top:1rem"><button class="btn-app" id="create-org" type="button">Create business</button></div>
+          <p class="err" id="setup-err"></p>
+        </div>
+        <div class="panel">
+          <strong>Or try a sample</strong>
+          <p class="lede" style="margin:.4rem 0 .8rem">See a finished ranking in one click.</p>
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+            <button class="btn-quiet" type="button" data-fixture="restaurant.json">Sample restaurant</button>
+            <button class="btn-quiet" type="button" data-fixture="target_2013.json">Retail breach story</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-home" class="hidden">
+        <h1 id="home-title"></h1>
+        <p class="lede">Follow the checklist. We’ll show which outside vendor would hurt you most if hacked.</p>
+        <div class="mini-diagram" id="home-chain" aria-label="Your vendor connections"></div>
+        <div class="stats" id="home-stats"></div>
+        <div class="tip" id="home-tip"></div>
+      </section>
+
+      <section id="view-vendors" class="hidden">
+        <h1>Vendors</h1>
+        <p class="lede">Outside vendors your business relies on — not demo names like Toast or Local IT MSP.</p>
+        <div class="panel" style="margin-bottom:1rem">
+          <strong>Upload your CSV</strong>
+          <p class="lede" style="margin:.35rem 0 .75rem">
+            Put <em>your</em> vendor names in the file. <code>can_reach</code> builds the chain
+            (blank = your business; use <code>|</code> for several targets).
+          </p>
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+            <input type="file" id="csv-file" accept=".csv,text/csv" />
+            <button class="btn-app" type="button" id="upload-csv">Upload into this business</button>
+            <button class="btn-quiet" type="button" id="dl-sample-csv">Download empty template</button>
+            <button class="btn-quiet" type="button" id="dl-vendors-csv">Download current list</button>
+            <button class="btn-quiet" type="button" id="clear-vendors">Clear all vendors</button>
+          </div>
+          <p class="err" id="csv-err"></p>
+          <p class="lede" id="csv-ok" style="margin-top:.5rem"></p>
+        </div>
+        <div class="panel" style="margin-bottom:1rem">
+          <strong>Want a demo instead?</strong>
+          <p class="lede" style="margin:.35rem 0 .75rem">
+            Opens a separate <em>Example</em> workspace — it will not change your real business.
+          </p>
+          <button class="btn-quiet" type="button" id="load-demo-csv">Open demo CSV as Example</button>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <div><label>Name</label><input id="v-name" placeholder="Local IT helper" /></div>
+            <div><label>Known match</label><select id="v-catalog"><option value="">(not in list)</option></select></div>
+          </div>
+          <div class="row">
+            <div>
+              <label>What they do</label>
+              <select id="v-role">
+                <option value="payments">payments</option>
+                <option value="payroll">payroll</option>
+                <option value="it_support">IT support</option>
+                <option value="email">email</option>
+                <option value="website">website</option>
+                <option value="billing">billing</option>
+                <option value="cloud">cloud</option>
+                <option value="hvac">hvac</option>
+                <option value="other">other</option>
+              </select>
+            </div>
+            <div>
+              <label>How much access</label>
+              <select id="v-access">
+                <option value="read">Look only</option>
+                <option value="write">Change things</option>
+                <option value="admin">Full admin</option>
+                <option value="remote_admin">Remote control</option>
+              </select>
+            </div>
+          </div>
+          <label>Info they can see</label>
+          <select id="v-data" multiple size="4">
+            <option value="public">Public</option>
+            <option value="internal">Internal</option>
+            <option value="pii">Personal info</option>
+            <option value="financial">Money / payments</option>
+            <option value="credentials">Passwords / logins</option>
+            <option value="customer">Customer records</option>
+          </select>
+          <div style="margin-top:1rem"><button class="btn-app" id="add-vendor" type="button">Add vendor</button></div>
+          <p class="err" id="v-err"></p>
+        </div>
+        <div class="panel"><table><thead><tr><th>Name</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody id="vendor-table"></tbody></table></div>
+      </section>
+
+      <section id="view-links" class="hidden">
+        <h1>Who can reach whom</h1>
+        <p class="lede">If vendor A is hacked, could it get into B — or into your business?</p>
+        <div class="mini-diagram" id="links-chain" aria-label="Your vendor connections"></div>
+        <div class="panel">
+          <div class="row">
+            <div><label>From</label><select id="e-from"></select></div>
+            <div><label>Can reach</label><select id="e-to"></select></div>
+          </div>
+          <label>How strong is that access?</label>
+          <input id="e-strength" type="range" min="0" max="1" step="0.05" value="0.7" />
+          <div style="margin-top:1rem"><button class="btn-app" id="add-edge" type="button">Save connection</button></div>
+          <p class="err" id="e-err"></p>
+        </div>
+        <div class="panel"><table><thead><tr><th>From</th><th>To</th><th>Strength</th><th></th></tr></thead><tbody id="edge-table"></tbody></table></div>
+      </section>
+
+      <section id="view-rank" class="hidden">
+        <h1>Your ranking</h1>
+        <p class="lede">Higher = bigger problem if that vendor gets hacked.</p>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.85rem;align-items:center">
+          <button class="btn-app" id="run-assess" type="button">Refresh ranking</button>
+          <button class="btn-quiet" type="button" id="dl-rank-csv" disabled>Download ranking CSV</button>
+        </div>
+        <p class="err" id="r-err"></p>
+        <div class="mini-diagram" id="rank-chain" aria-label="Chain diagram for this business"></div>
+        <p class="lede" id="rank-empty">Open this page to load your chain ranking automatically.</p>
+        <div class="panel hidden" id="rank-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Vendor</th>
+                <th>Alone</th>
+                <th>Through connections</th>
+                <th>Chain boost</th>
+                <th>How they reach you</th>
+              </tr>
+            </thead>
+            <tbody id="rank-table"></tbody>
+          </table>
+        </div>
+        <div id="advice"></div>
+      </section>
+
+      <section id="view-fix" class="hidden">
+        <h1>Try a fix</h1>
+        <p class="lede">Pretend you cut access — see if the ranking gets safer.</p>
+        <div class="panel">
+          <label>Vendor</label>
+          <select id="fix-vendor"></select>
+          <label>Reduce access to</label>
+          <select id="fix-access">
+            <option value="read">Look only</option>
+            <option value="write">Change things</option>
+            <option value="admin">Full admin</option>
+          </select>
+          <div style="margin-top:1rem"><button class="btn-app" id="run-fix" type="button">Recalculate</button></div>
+          <p class="err" id="f-err"></p>
+        </div>
+        <div class="panel"><table><thead><tr><th>Vendor</th><th>Through connections</th></tr></thead><tbody id="fix-table"></tbody></table></div>
+      </section>
+
+      <section id="view-examples" class="hidden">
+        <h1>Try an example</h1>
+        <p class="lede">Load a ready-made story.</p>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <button class="btn-app" type="button" data-fixture="restaurant.json">Sample restaurant</button>
+          <button class="btn-quiet" type="button" data-fixture="target_2013.json">Retail breach story</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

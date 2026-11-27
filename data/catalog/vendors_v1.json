@@ -1,0 +1,283 @@
+{
+  "catalog_version": "1",
+  "vendors": [
+    {
+      "slug": "salesforce",
+      "name": "Salesforce",
+      "certs": ["SOC2", "ISO27001"],
+      "mfa_support": "required",
+      "confidence": 0.85,
+      "attack_path_tags": ["oauth_token", "data_at_rest"],
+      "breach_history": [],
+      "notes": "CRM SaaS"
+    },
+    {
+      "slug": "okta",
+      "name": "Okta",
+      "certs": ["SOC2", "ISO27001"],
+      "mfa_support": "required",
+      "confidence": 0.8,
+      "attack_path_tags": ["stolen_login"],
+      "breach_history": [
+        {"year": 2023, "summary": "Support system credential theft impacting customers", "severity": 0.7}
+      ],
+      "notes": "Identity provider"
+    },
+    {
+      "slug": "microsoft-365",
+      "name": "Microsoft 365",
+      "certs": ["SOC2", "ISO27001"],
+      "mfa_support": "optional",
+      "confidence": 0.85,
+      "attack_path_tags": ["stolen_login", "oauth_token", "data_at_rest"],
+      "breach_history": [],
+      "notes": "Email and productivity"
+    },
+    {
+      "slug": "google-workspace",
+      "name": "Google Workspace",
+      "certs": ["SOC2", "ISO27001"],
+      "mfa_support": "optional",
+      "confidence": 0.85,
+      "attack_path_tags": ["stolen_login", "oauth_token", "data_at_rest"],
+      "breach_history": [],
+      "notes": "Email and docs"
+    },
+    {
+      "slug": "slack",
+      "name": "Slack",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.75,
+      "attack_path_tags": ["oauth_token", "stolen_login"],
+      "breach_history": [],
+      "notes": "Chat"
+    },
+    {
+      "slug": "github",
+      "name": "GitHub",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.8,
+      "attack_path_tags": ["stolen_login", "update_supply"],
+      "breach_history": [],
+      "notes": "Source control"
+    },
+    {
+      "slug": "aws",
+      "name": "Amazon Web Services",
+      "certs": ["SOC2", "ISO27001", "FedRAMP"],
+      "mfa_support": "optional",
+      "confidence": 0.9,
+      "attack_path_tags": ["stolen_login", "data_at_rest"],
+      "breach_history": [],
+      "notes": "Cloud IaaS"
+    },
+    {
+      "slug": "stripe",
+      "name": "Stripe",
+      "certs": ["SOC2", "PCI-DSS"],
+      "mfa_support": "required",
+      "confidence": 0.85,
+      "attack_path_tags": ["data_at_rest"],
+      "breach_history": [],
+      "notes": "Payments"
+    },
+    {
+      "slug": "square",
+      "name": "Square",
+      "certs": ["PCI-DSS"],
+      "mfa_support": "optional",
+      "confidence": 0.7,
+      "attack_path_tags": ["stolen_login", "data_at_rest"],
+      "breach_history": [],
+      "notes": "POS / payments for SMB"
+    },
+    {
+      "slug": "toast",
+      "name": "Toast",
+      "certs": ["PCI-DSS"],
+      "mfa_support": "optional",
+      "confidence": 0.65,
+      "attack_path_tags": ["stolen_login", "data_at_rest"],
+      "breach_history": [],
+      "notes": "Restaurant POS"
+    },
+    {
+      "slug": "adp",
+      "name": "ADP",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.75,
+      "attack_path_tags": ["data_at_rest", "stolen_login"],
+      "breach_history": [],
+      "notes": "Payroll"
+    },
+    {
+      "slug": "gusto",
+      "name": "Gusto",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.7,
+      "attack_path_tags": ["data_at_rest", "stolen_login"],
+      "breach_history": [],
+      "notes": "SMB payroll"
+    },
+    {
+      "slug": "quickbooks",
+      "name": "QuickBooks Online",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.7,
+      "attack_path_tags": ["data_at_rest", "stolen_login"],
+      "breach_history": [],
+      "notes": "Accounting"
+    },
+    {
+      "slug": "mailchimp",
+      "name": "Mailchimp",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.65,
+      "attack_path_tags": ["data_at_rest", "stolen_login"],
+      "breach_history": [
+        {"year": 2022, "summary": "Unauthorized access to customer accounts / audience data", "severity": 0.6}
+      ],
+      "notes": "Email marketing"
+    },
+    {
+      "slug": "zendesk",
+      "name": "Zendesk",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.7,
+      "attack_path_tags": ["stolen_login", "oauth_token"],
+      "breach_history": [],
+      "notes": "Support desk"
+    },
+    {
+      "slug": "salesloft-drift",
+      "name": "Salesloft Drift",
+      "certs": [],
+      "mfa_support": "unknown",
+      "confidence": 0.55,
+      "attack_path_tags": ["oauth_token"],
+      "breach_history": [
+        {"year": 2025, "summary": "OAuth token theft cascading to Salesforce customers", "severity": 0.85}
+      ],
+      "notes": "Conversational marketing / CRM integration"
+    },
+    {
+      "slug": "solarwinds",
+      "name": "SolarWinds",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.6,
+      "attack_path_tags": ["update_supply"],
+      "breach_history": [
+        {"year": 2020, "summary": "SUNBURST supply-chain compromise of Orion updates", "severity": 1.0}
+      ],
+      "notes": "IT monitoring / software updates"
+    },
+    {
+      "slug": "kaseya",
+      "name": "Kaseya VSA",
+      "certs": [],
+      "mfa_support": "optional",
+      "confidence": 0.55,
+      "attack_path_tags": ["remote_access", "update_supply"],
+      "breach_history": [
+        {"year": 2021, "summary": "REvil ransomware via VSA remote management", "severity": 0.95}
+      ],
+      "notes": "MSP remote management"
+    },
+    {
+      "slug": "connectwise",
+      "name": "ConnectWise",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.6,
+      "attack_path_tags": ["remote_access"],
+      "breach_history": [
+        {"year": 2023, "summary": "ScreenConnect exploitation used in ransomware campaigns", "severity": 0.8}
+      ],
+      "notes": "Remote support tooling"
+    },
+    {
+      "slug": "fazio-mechanical",
+      "name": "Fazio Mechanical Services",
+      "certs": [],
+      "mfa_support": "none",
+      "confidence": 0.7,
+      "attack_path_tags": ["remote_access", "stolen_login"],
+      "breach_history": [
+        {"year": 2013, "summary": "Phished credentials used as Target 2013 HVAC entry point", "severity": 0.9}
+      ],
+      "notes": "HVAC vendor used in Target breach replay"
+    },
+    {
+      "slug": "cloudflare",
+      "name": "Cloudflare",
+      "certs": ["SOC2"],
+      "mfa_support": "required",
+      "confidence": 0.85,
+      "attack_path_tags": ["oauth_token"],
+      "breach_history": [],
+      "notes": "CDN / edge"
+    },
+    {
+      "slug": "pagerduty",
+      "name": "PagerDuty",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.75,
+      "attack_path_tags": ["oauth_token", "stolen_login"],
+      "breach_history": [],
+      "notes": "Incident response"
+    },
+    {
+      "slug": "zscaler",
+      "name": "Zscaler",
+      "certs": ["SOC2"],
+      "mfa_support": "required",
+      "confidence": 0.8,
+      "attack_path_tags": ["oauth_token"],
+      "breach_history": [],
+      "notes": "SSE / ZTNA"
+    },
+    {
+      "slug": "twilio",
+      "name": "Twilio",
+      "certs": ["SOC2"],
+      "mfa_support": "optional",
+      "confidence": 0.7,
+      "attack_path_tags": ["stolen_login", "data_at_rest"],
+      "breach_history": [
+        {"year": 2022, "summary": "Social engineering leading to customer data exposure", "severity": 0.7}
+      ],
+      "notes": "Communications API"
+    },
+    {
+      "slug": "local-msp",
+      "name": "Neighborhood IT MSP",
+      "certs": [],
+      "mfa_support": "unknown",
+      "confidence": 0.35,
+      "attack_path_tags": ["remote_access"],
+      "breach_history": [],
+      "notes": "Generic SMB managed service provider placeholder"
+    },
+    {
+      "slug": "chase-vendor-example",
+      "name": "Chase Vendor Example",
+      "certs": [],
+      "mfa_support": "unknown",
+      "confidence": 0.4,
+      "attack_path_tags": ["data_at_rest"],
+      "breach_history": [
+        {"year": 2026, "summary": "Illustrative Nov 2026 Chase vendor data exposure (case study)", "severity": 0.75}
+      ],
+      "notes": "SoK case study placeholder for data-at-rest vendor risk"
+    }
+  ]
+}

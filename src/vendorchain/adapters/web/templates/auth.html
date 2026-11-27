@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · VendorChain</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="auth-body">
+  <div class="auth-card">
+    <div class="brand">VendorChain</div>
+    <h1>Welcome</h1>
+    <p class="sub">Create your account and add your business in one step.</p>
+    <div class="tabs">
+      <button class="tab on" id="tab-reg" type="button">Create account</button>
+      <button class="tab" id="tab-in" type="button">Sign in</button>
+    </div>
+    <form id="form-reg">
+      <label>Your email</label>
+      <input type="email" name="email" required autocomplete="email" />
+      <label>Password (10+ characters)</label>
+      <input type="password" name="password" minlength="10" required autocomplete="new-password" />
+      <label>Business name</label>
+      <input type="text" name="business_name" required maxlength="200" placeholder="River Bend Bistro" autocomplete="organization" />
+      <label>What kind of business?</label>
+      <select name="industry" required>
+        <option value="restaurant">Restaurant</option>
+        <option value="retail">Retail</option>
+        <option value="saas">Software / online</option>
+        <option value="healthcare">Healthcare</option>
+        <option value="finance">Finance</option>
+        <option value="other" selected>Other</option>
+      </select>
+      <label>If customer info leaked, how bad would it be?</label>
+      <select name="data_criticality">
+        <option value="0.35">Not very bad</option>
+        <option value="0.6" selected>Somewhat bad</option>
+        <option value="0.85">Very bad</option>
+      </select>
+      <button class="btn-fill" type="submit">Create account</button>
+    </form>
+    <form id="form-in" class="hidden">
+      <label>Email</label>
+      <input type="email" name="email" required autocomplete="email" />
+      <label>Password</label>
+      <input type="password" name="password" required autocomplete="current-password" />
+      <button class="btn-fill" type="submit">Sign in</button>
+    </form>
+    <div class="err" id="err"></div>
+    <p style="margin-top:1rem;font-size:.9rem"><a href="/">← Back</a></p>
+  </div>
+  <script src="/static/js/auth.js"></script>
+</body>
+</html>
