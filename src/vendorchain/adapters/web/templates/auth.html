@@ -10,7 +10,7 @@
   <div class="auth-card">
     <div class="brand">VendorChain</div>
     <h1>Welcome</h1>
-    <p class="sub">Create your account and add your business in one step.</p>
+    <p class="sub">Create your account and add your business in one step, or add it later.</p>
     <div class="tabs">
       <button class="tab on" id="tab-reg" type="button">Create account</button>
       <button class="tab" id="tab-in" type="button">Sign in</button>
@@ -20,6 +20,10 @@
       <input type="email" name="email" required autocomplete="email" />
       <label>Password (10+ characters)</label>
       <input type="password" name="password" minlength="10" required autocomplete="new-password" />
+      <label class="skip-biz" style="display:flex;align-items:center;gap:.5rem;font-weight:normal">
+        <input type="checkbox" id="skip-biz" style="width:auto;margin:0" /> Skip for now: I'll add my business later
+      </label>
+      <div id="biz-fields">
       <label>Business name</label>
       <input type="text" name="business_name" required maxlength="200" placeholder="River Bend Bistro" autocomplete="organization" />
       <label>What kind of business?</label>
@@ -37,6 +41,7 @@
         <option value="0.6" selected>Somewhat bad</option>
         <option value="0.85">Very bad</option>
       </select>
+      </div>
       <button class="btn-fill" type="submit">Create account</button>
     </form>
     <form id="form-in" class="hidden">

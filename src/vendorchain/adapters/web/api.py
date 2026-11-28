@@ -24,14 +24,26 @@ router = APIRouter(prefix="/api")
 
 
 def _slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
-    return slug[:80] or "my-business"
+    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower())
+    # Trim after truncating so a cut at a hyphen can't leave "foo-" (rejected by the org service).
+    return slug[:80].strip("-") or "my-business"
+
+
+def _unique_slug(app: AppContainer, name: str) -> str:
+    base = _slugify(name)
+    slug = base
+    n = 1
+    while app.orgs.orgs.get_by_slug(slug):
+        slug = f"{base}-{n}"
+        n += 1
+    return slug
 
 
 class RegisterIn(BaseModel):
     email: str
     password: str = Field(min_length=10)
-    business_name: str = Field(min_length=1, max_length=200)
+    # Optional: leave blank to skip and add the business later from the app.
+    business_name: str | None = Field(default=None, max_length=200)
     industry: str = "other"
     data_criticality: float = 0.6
 
@@ -43,7 +55,7 @@ class LoginIn(BaseModel):
 
 class OrgIn(BaseModel):
     name: str
-    slug: str
+    slug: str | None = None  # derived from name when blank
     industry: str = "other"
     data_criticality: float = 0.6
 
@@ -99,23 +111,24 @@ def register(body: RegisterIn, response: Response, app: AppContainer = Depends(g
     try:
         user = app.auth.register(body.email, body.password)
         session = app.auth.login(body.email, body.password)
-        base = _slugify(body.business_name)
-        slug = base
-        n = 1
-        while app.orgs.orgs.get_by_slug(slug):
-            slug = f"{base}-{n}"
-            n += 1
-        org = app.orgs.create_org(
-            user.id,
-            body.business_name.strip(),
-            slug,
-            industry=body.industry or "other",
-            data_criticality=body.data_criticality,
-        )
+        org = None
+        name = (body.business_name or "").strip()
+        if name:
+            org = app.orgs.create_org(
+                user.id,
+                name,
+                _unique_slug(app, name),
+                industry=body.industry or "other",
+                data_criticality=body.data_criticality,
+            )
     except AppError as e:
         raise _err(e) from e
     response.set_cookie("vc_session", session.token, httponly=True, samesite="lax")
-    return {"ok": True, "org_id": org.id, "org_name": org.name}
+    return {
+        "ok": True,
+        "org_id": org.id if org else None,
+        "org_name": org.name if org else None,
+    }
 
 
 @router.post("/auth/login")
@@ -160,10 +173,11 @@ def me(user: User = Depends(current_user), app: AppContainer = Depends(get_app))
 @router.post("/orgs")
 def create_org(body: OrgIn, user: User = Depends(current_user), app: AppContainer = Depends(get_app)):
     try:
+        slug = (body.slug or "").strip() or _unique_slug(app, body.name)
         org = app.orgs.create_org(
             user.id,
             body.name,
-            body.slug,
+            slug,
             industry=body.industry,
             data_criticality=body.data_criticality,
         )

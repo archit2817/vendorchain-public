@@ -13,6 +13,7 @@
       <div class="email" id="user-email"></div>
       <label>Your business</label>
       <select id="org-select"></select>
+      <button class="btn-quiet" id="add-org" type="button" style="margin-top:.4rem;width:100%">+ Add a business</button>
       <nav class="nav">
         <button type="button" data-view="home" class="on">Home</button>
         <button type="button" data-view="vendors">Vendors</button>
@@ -44,18 +45,29 @@
               <input id="new-org-name" placeholder="River Bend Bistro" />
             </div>
             <div>
-              <label>Short id</label>
-              <input id="new-org-slug" placeholder="river-bend-bistro" />
+              <label>Short ID (optional)</label>
+              <input id="new-org-slug" placeholder="Made from the name if blank" />
             </div>
           </div>
           <label>Kind of business</label>
           <select id="new-org-industry">
-            <option>restaurant</option><option>retail</option><option>saas</option>
-            <option>healthcare</option><option>finance</option><option>other</option>
+            <option value="restaurant">Restaurant</option>
+            <option value="retail">Retail</option>
+            <option value="saas">Software / online</option>
+            <option value="healthcare">Healthcare</option>
+            <option value="finance">Finance</option>
+            <option value="other" selected>Other</option>
           </select>
-          <label>If customer info leaked, how bad? (0–1)</label>
-          <input id="new-org-crit" type="number" min="0" max="1" step="0.05" value="0.6" />
-          <div style="margin-top:1rem"><button class="btn-app" id="create-org" type="button">Create business</button></div>
+          <label>If customer info leaked, how bad would it be?</label>
+          <select id="new-org-crit">
+            <option value="0.35">Not very bad</option>
+            <option value="0.6" selected>Somewhat bad</option>
+            <option value="0.85">Very bad</option>
+          </select>
+          <div style="margin-top:1rem">
+            <button class="btn-app" id="create-org" type="button">Create business</button>
+            <button class="btn-quiet hidden" id="cancel-add-org" type="button" style="margin-left:.5rem">Cancel</button>
+          </div>
           <p class="err" id="setup-err"></p>
         </div>
         <div class="panel">
@@ -105,21 +117,21 @@
         <div class="panel">
           <div class="row">
             <div><label>Name</label><input id="v-name" placeholder="Local IT helper" /></div>
-            <div><label>Known match</label><select id="v-catalog"><option value="">(not in list)</option></select></div>
+            <div><label>Known match</label><select id="v-catalog"><option value="">(Not in list)</option></select></div>
           </div>
           <div class="row">
             <div>
               <label>What they do</label>
               <select id="v-role">
-                <option value="payments">payments</option>
-                <option value="payroll">payroll</option>
+                <option value="payments">Payments</option>
+                <option value="payroll">Payroll</option>
                 <option value="it_support">IT support</option>
-                <option value="email">email</option>
-                <option value="website">website</option>
-                <option value="billing">billing</option>
-                <option value="cloud">cloud</option>
-                <option value="hvac">hvac</option>
-                <option value="other">other</option>
+                <option value="email">Email</option>
+                <option value="website">Website</option>
+                <option value="billing">Billing</option>
+                <option value="cloud">Cloud</option>
+                <option value="hvac">HVAC</option>
+                <option value="other">Other</option>
               </select>
             </div>
             <div>

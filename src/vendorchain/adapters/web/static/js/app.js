@@ -6,6 +6,7 @@ const state = {
   catalog: [],
   lastRun: null,
   realOrgId: localStorage.getItem("vc_real_org") || null,
+  addingOrg: false, // true while the "Add a business" form is open
 };
 
 function csvEscape(value) {
@@ -34,6 +35,23 @@ function isExampleOrg(name) {
   return typeof name === "string" && name.startsWith("Example —");
 }
 
+// Display names for stored values (the API keeps the raw values).
+const ROLE_LABELS = {
+  payments: "Payments", payroll: "Payroll", it_support: "IT support", email: "Email",
+  website: "Website", billing: "Billing", cloud: "Cloud", hvac: "HVAC", other: "Other",
+};
+const ACCESS_LABELS = {
+  read: "Look only", write: "Change things", admin: "Full admin", remote_admin: "Remote control",
+};
+function prettyLabel(map, value) {
+  if (map[value]) return map[value];
+  const s = String(value || "").replaceAll("_", " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function capFirst(msg) {
+  return msg ? msg.charAt(0).toUpperCase() + msg.slice(1) : msg;
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(path, {
     headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
@@ -41,7 +59,7 @@ async function api(path, opts = {}) {
     ...opts,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? capFirst(data.detail) : "Request failed");
   return data;
 }
 
@@ -49,9 +67,10 @@ function $(id) { return document.getElementById(id); }
 
 async function showView(name) {
   document.querySelectorAll("main > section").forEach((s) => s.classList.add("hidden"));
-  const setup = !state.orgId;
+  const setup = !state.orgId || state.addingOrg;
   if (setup) {
     $("view-setup").classList.remove("hidden");
+    $("cancel-add-org").classList.toggle("hidden", !state.orgId);
   } else {
     $(`view-${name}`).classList.remove("hidden");
   }
@@ -235,7 +254,7 @@ async function loadMe() {
 async function loadCatalog() {
   state.catalog = await api("/api/catalog");
   const sel = $("v-catalog");
-  sel.innerHTML = '<option value="">(not in list)</option>';
+  sel.innerHTML = '<option value="">(Not in list)</option>';
   state.catalog.forEach((c) => {
     const opt = document.createElement("option");
     opt.value = c.slug;
@@ -274,7 +293,7 @@ async function refreshOrgData(opts = {}) {
     <div class="stat"><div class="l">Vendors</div><div class="v">${summary.vendor_count}</div></div>
     <div class="stat"><div class="l">Connections</div><div class="v">${summary.edge_count}</div></div>
     <div class="stat"><div class="l">Ranking</div><div class="v">${summary.has_run ? "Ready" : "—"}</div></div>
-    <div class="stat"><div class="l">Top worry</div><div class="v" style="font-size:1.05rem;padding-top:.35rem">${summary.top ? summary.top.name : "—"}</div></div>`;
+    <div class="stat"><div class="l">Top worry</div><div class="v" style="font-size:1.05rem;padding-top:.35rem">${summary.top ? escapeHtml(summary.top.name) : "—"}</div></div>`;
   if (example) {
     $("home-tip").textContent = "This is sample data for learning. Use “Back to my business” when you’re done.";
   } else if (!summary.vendor_count) {
@@ -298,9 +317,9 @@ async function refreshOrgData(opts = {}) {
 function renderVendors() {
   $("vendor-table").innerHTML = state.vendors.map((v) => `
     <tr>
-      <td>${v.name}</td>
-      <td>${v.role_category.replaceAll("_", " ")}</td>
-      <td>${v.access_level.replaceAll("_", " ")}</td>
+      <td>${escapeHtml(v.name)}</td>
+      <td>${prettyLabel(ROLE_LABELS, v.role_category)}</td>
+      <td>${prettyLabel(ACCESS_LABELS, v.access_level)}</td>
       <td><button class="btn-quiet" data-del-v="${v.id}" type="button">Remove</button></td>
     </tr>`).join("");
 }
@@ -308,15 +327,15 @@ function renderVendors() {
 function renderEdges() {
   $("edge-table").innerHTML = state.edges.map((e) => `
     <tr>
-      <td>${e.from_name}</td>
-      <td>${e.to_name}</td>
+      <td>${escapeHtml(e.from_name)}</td>
+      <td>${escapeHtml(e.to_name)}</td>
       <td>${e.strength}</td>
       <td><button class="btn-quiet" data-del-e="${e.id}" type="button">Remove</button></td>
     </tr>`).join("");
 }
 
 function fillVendorSelects() {
-  const opts = state.vendors.map((v) => `<option value="${v.id}">${v.name}</option>`).join("");
+  const opts = state.vendors.map((v) => `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`).join("");
   $("e-from").innerHTML = opts;
   $("e-to").innerHTML = `<option value="">Your business</option>` + opts;
   $("fix-vendor").innerHTML = opts;
@@ -327,6 +346,7 @@ function selectedMulti(sel) {
 }
 
 $("org-select").onchange = async (e) => {
+  state.addingOrg = false;
   state.orgId = e.target.value;
   state.lastRun = null;
   const org = state.me.orgs.find((o) => o.id === state.orgId);
@@ -352,6 +372,7 @@ $("back-to-mine").onclick = async () => {
 document.querySelectorAll(".nav button").forEach((b) => {
   b.onclick = () => {
     if (!state.orgId) return;
+    state.addingOrg = false;
     showView(b.dataset.view);
   };
 });
@@ -361,20 +382,41 @@ $("logout").onclick = async () => {
   location.href = "/";
 };
 
+$("add-org").onclick = () => {
+  state.addingOrg = true;
+  $("setup-err").textContent = "";
+  $("new-org-name").value = "";
+  $("new-org-slug").value = "";
+  showView("home");
+};
+
+$("cancel-add-org").onclick = () => {
+  state.addingOrg = false;
+  showView("home");
+};
+
 $("create-org").onclick = async () => {
+  $("setup-err").textContent = "";
   try {
     const org = await api("/api/orgs", {
       method: "POST",
       body: JSON.stringify({
         name: $("new-org-name").value,
-        slug: $("new-org-slug").value,
+        slug: $("new-org-slug").value.trim() || null,
         industry: $("new-org-industry").value,
         data_criticality: Number($("new-org-crit").value),
       }),
     });
+    state.addingOrg = false;
+    localStorage.setItem("vc_org", org.id);
     await loadMe();
     state.orgId = org.id;
-    await refreshOrgData();
+    $("org-select").value = org.id;
+    state.realOrgId = org.id;
+    localStorage.setItem("vc_real_org", org.id);
+    state.lastRun = null;
+    await refreshOrgData({ clearRun: true });
+    showView("home");
   } catch (ex) {
     $("setup-err").textContent = ex.message;
   }
@@ -425,6 +467,7 @@ document.body.addEventListener("click", async (e) => {
         localStorage.setItem("vc_real_org", cur.id);
       }
     }
+    state.addingOrg = false;
     const out = await api("/api/fixtures", {
       method: "POST",
       body: JSON.stringify({ fixture: fx, mode: "new", org_id: null }),
@@ -650,7 +693,7 @@ $("run-fix").onclick = async () => {
     });
     $("f-err").textContent = "";
     $("fix-table").innerHTML = run.scores.map((s) => `
-      <tr><td>${s.name}</td><td><strong>${s.chain}</strong></td></tr>`).join("");
+      <tr><td>${escapeHtml(s.name)}</td><td><strong>${s.chain}</strong></td></tr>`).join("");
   } catch (ex) {
     $("f-err").textContent = ex.message;
   }
