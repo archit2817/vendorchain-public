@@ -153,6 +153,7 @@ def _score_from_dict(d: dict) -> VendorScore:
         standalone_risk=float(d["standalone_risk"]),
         chain_risk=float(d["chain_risk"]),
         chain_influx=float(d.get("chain_influx", 0)),
+        chain_reach=float(d.get("chain_reach", 0)),
         confidence=float(d.get("confidence", 0)),
         top_paths=[_path_from_dict(p) for p in d.get("top_paths", [])],
         unverified=bool(d.get("unverified", False)),
@@ -180,6 +181,7 @@ def score_to_dict(s: VendorScore) -> dict:
         "standalone_risk": s.standalone_risk,
         "chain_risk": s.chain_risk,
         "chain_influx": s.chain_influx,
+        "chain_reach": s.chain_reach,
         "confidence": s.confidence,
         "top_paths": [
             {

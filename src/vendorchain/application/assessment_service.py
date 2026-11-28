@@ -70,7 +70,9 @@ class AssessmentService:
             dims = self.model.score_vendor(v, org, cat)
             scored[v.id] = ScoredNode(vendor=v, dims=dims)
         concentration = self._concentration_ids(vendors)
-        scores = self.propagator.build_scores(scored, edges, concentration_ids=concentration)
+        scores = self.propagator.build_scores(
+            scored, edges, concentration_ids=concentration, org_damage=org.data_criticality
+        )
         recs = self.policy.recommend(scores, {v.id: v for v in vendors})
         return scores, recs
 

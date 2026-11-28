@@ -63,39 +63,66 @@ class ChainPropagator:
         scored: dict[str, ScoredNode],
         edges: list[TrustEdge],
     ) -> dict[str, float]:
-        """Return influx[vendor_id] (ORG sink ignored in return)."""
+        """Chain likelihood: probability each vendor is compromised, own or inherited.
+
+        Edge u -> v means u holds trust into v, so a compromise of u can reach v.
+        Each vendor starts from its own weakness q_v. Inbound compromise combines by
+        noisy-OR:  P_v = 1 - (1 - q_v) * prod_u (1 - P_u * strength_uv * damping).
+        Updates use the previous round's values (Jacobi), so the result does not
+        depend on edge order; the map is monotone and bounded, so it converges and
+        handles cycles. With no inbound edges P_v == q_v.
+        """
         vendors = [s.vendor for s in scored.values()]
         g = self.build_graph(vendors, edges)
-
-        # Seed influx: a vendor's own weakness can radiate outbound
-        influx = {n: 0.0 for n in g.nodes}
-        for vid, sn in scored.items():
-            # Intrinsic pressure available to push downstream
-            influx[vid] = sn.dims.weakness * sn.dims.access * 0.5
-
+        own = {vid: sn.dims.weakness for vid, sn in scored.items()}
+        p = dict(own)
         for _ in range(self.max_iterations):
-            nxt = {n: 0.0 for n in g.nodes}
-            # Keep a fraction of intrinsic seed each round for vendors
-            for vid, sn in scored.items():
-                nxt[vid] = sn.dims.weakness * sn.dims.access * 0.15
-
-            delta = 0.0
-            for u, v, data in g.edges(data=True):
-                strength = float(data.get("strength", 0.5))
-                u_weak = scored[u].dims.weakness if u in scored else 1.0
-                flow = influx[u] * strength * u_weak * self.damping
-                # Take max over predecessors (worst inbound path pressure)
-                if flow > nxt[v]:
-                    # blend max with additive pressure
-                    nxt[v] = max(nxt[v], flow) if nxt[v] == 0 else max(nxt[v], 0.6 * nxt[v] + 0.4 * flow)
-            for n in g.nodes:
-                delta = max(delta, abs(nxt[n] - influx[n]))
-            influx = nxt
+            nxt: dict[str, float] = {}
+            for vid in scored:
+                keep = 1.0 - own[vid]
+                for u, _, data in g.in_edges(vid, data=True):
+                    if u not in scored:
+                        continue
+                    keep *= 1.0 - p[u] * float(data.get("strength", 0.5)) * self.damping
+                nxt[vid] = 1.0 - keep
+            delta = max((abs(nxt[v] - p[v]) for v in scored), default=0.0)
+            p = nxt
             if delta < self.epsilon:
                 break
+        return {vid: min(1.0, max(0.0, val)) for vid, val in p.items()}
 
-        # Clamp vendor influx into [0,1]; drop ORG
-        return {vid: min(1.0, influx.get(vid, 0.0)) for vid in scored}
+    def reach(
+        self,
+        scored: dict[str, ScoredNode],
+        edges: list[TrustEdge],
+        org_damage: float = 0.0,
+    ) -> dict[str, float]:
+        """Chain damage: the worst damage a vendor's compromise can reach.
+
+        R_v = max(D_v, max over v -> w of strength_vw * R_w), where an edge into the
+        organization itself is worth org_damage (data criticality). No damping:
+        damping models compromise spreading between vendors (likelihood), while
+        reach asks what an attacker holding this vendor's access can get to.
+        Max of values <= 1 scaled by strength <= 1, so it converges on cycles.
+        Never below the vendor's own damage; equals it when the vendor has no edges.
+        """
+        vendors = [s.vendor for s in scored.values()]
+        g = self.build_graph(vendors, edges)
+        own = {vid: sn.dims.damage for vid, sn in scored.items()}
+        r = dict(own)
+        for _ in range(self.max_iterations):
+            nxt: dict[str, float] = {}
+            for vid in scored:
+                best = own[vid]
+                for _, w, data in g.out_edges(vid, data=True):
+                    value = org_damage if w == ORG_SINK_ID else r.get(w, 0.0)
+                    best = max(best, value * float(data.get("strength", 0.5)))
+                nxt[vid] = best
+            delta = max((abs(nxt[v] - r[v]) for v in scored), default=0.0)
+            r = nxt
+            if delta < self.epsilon:
+                break
+        return {vid: min(1.0, max(0.0, val)) for vid, val in r.items()}
 
     def top_paths_to_org(
         self,
@@ -152,15 +179,18 @@ class ChainPropagator:
         scored: dict[str, ScoredNode],
         edges: list[TrustEdge],
         concentration_ids: set[str] | None = None,
+        org_damage: float = 0.0,
     ) -> list[VendorScore]:
-        influx_map = self.propagate(scored, edges)
+        likelihood = self.propagate(scored, edges)
+        reach = self.reach(scored, edges, org_damage)
         concentration_ids = concentration_ids or set()
         results: list[VendorScore] = []
         for vid, sn in scored.items():
-            influx = influx_map.get(vid, 0.0)
-            chain_risk = self.model.combine_chain(
-                sn.dims.standalone_risk, influx, sn.dims.damage
-            )
+            chain_likelihood = max(sn.dims.weakness, likelihood.get(vid, sn.dims.weakness))
+            chain_damage = max(sn.dims.damage, reach.get(vid, sn.dims.damage))
+            chain_risk = self.model.chain_score(sn.dims.access, chain_likelihood, chain_damage)
+            # Never report chain risk below standalone (guards float noise).
+            chain_risk = max(chain_risk, sn.dims.standalone_risk)
             paths = self.top_paths_to_org(scored, edges, vid)
             results.append(
                 VendorScore(
@@ -171,11 +201,12 @@ class ChainPropagator:
                     damage=sn.dims.damage,
                     standalone_risk=sn.dims.standalone_risk,
                     chain_risk=chain_risk,
-                    chain_influx=influx,
+                    chain_influx=chain_likelihood - sn.dims.weakness,
                     confidence=sn.dims.confidence,
                     top_paths=paths,
                     unverified=sn.vendor.unverified or sn.vendor.catalog_vendor_id is None,
                     concentration_flag=vid in concentration_ids,
+                    chain_reach=chain_damage - sn.dims.damage,
                 )
             )
         results.sort(key=lambda s: s.chain_risk, reverse=True)

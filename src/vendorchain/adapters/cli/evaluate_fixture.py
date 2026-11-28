@@ -114,7 +114,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--db", default="sqlite:///data/eval.db")
     parser.add_argument("--out", default="data/eval_out")
     args = parser.parse_args(argv)
-    fixtures = args.fixture or ["restaurant.json", "target_2013.json"]
+    fixtures = args.fixture or [
+        "restaurant.json", "target_2013.json", "target_2013_preincident.json"
+    ]
     out = Path(args.out)
     all_summaries = []
     for fx in fixtures:

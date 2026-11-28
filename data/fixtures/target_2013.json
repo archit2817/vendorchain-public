@@ -4,6 +4,7 @@
   "industry": "retail",
   "data_criticality": 0.95,
   "size_band": "enterprise",
+  "notes": "The POS / cardholder environment is Target's own system, so it is part of the organization (data_criticality 0.95), not a vendor. Fazio's edge points at the organization.",
   "ground_truth_high_chain": ["Fazio Mechanical (HVAC)"],
   "vendors": [
     {
@@ -15,16 +16,6 @@
       "data_classes": ["credentials", "internal"],
       "controls": [],
       "unverified": false
-    },
-    {
-      "key": "pos",
-      "name": "POS / Cardholder Environment",
-      "catalog_slug": null,
-      "role_category": "payments",
-      "access_level": "admin",
-      "data_classes": ["financial", "customer", "pii"],
-      "controls": [],
-      "unverified": true
     },
     {
       "key": "email",
@@ -47,8 +38,7 @@
     }
   ],
   "edges": [
-    {"from": "fazio", "to": "pos", "strength": 0.95, "attack_path_tag": "remote_access"},
-    {"from": "pos", "to": null, "strength": 1.0, "attack_path_tag": "stolen_login"},
+    {"from": "fazio", "to": null, "strength": 0.95, "attack_path_tag": "remote_access"},
     {"from": "email", "to": null, "strength": 0.6, "attack_path_tag": "stolen_login"},
     {"from": "supplier_portal", "to": null, "strength": 0.4, "attack_path_tag": "data_at_rest"}
   ]
