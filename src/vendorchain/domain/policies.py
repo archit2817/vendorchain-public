@@ -37,6 +37,9 @@ class RecommendationPolicy:
         remove_s = float(self.cfg.get("remove_standalone", 0.7))
         limit_s = float(self.cfg.get("limit_standalone", 0.4))
         remote_limit = bool(self.cfg.get("remote_access_limit", True))
+        # chain_influx is likelihood inherited through inbound trust (see v1.yaml).
+        it_inbound = float(self.cfg.get("it_inbound_influx", 0.2))
+        segment_influx = float(self.cfg.get("segment_influx", 0.15))
 
         out: list[Recommendation] = []
         for s in scores:
@@ -69,8 +72,11 @@ class RecommendationPolicy:
                 expected = max(expected, 0.25)
                 suggested_access = AccessLevel.READ.value
 
-            if v and v.role_category == RoleCategory.IT_SUPPORT and s.chain_influx > 0.2:
-                rationale_parts.append("IT support sits on inbound trust paths; segment remote tooling.")
+            if v and v.role_category == RoleCategory.IT_SUPPORT and s.chain_influx > it_inbound:
+                rationale_parts.append(
+                    f"Other vendors' access raises its compromise likelihood by {s.chain_influx:.2f}; "
+                    "segment remote tooling."
+                )
 
             if s.unverified:
                 rationale_parts.append("Vendor not in curated catalog (unverified) — treat weakness conservatively.")
@@ -94,7 +100,7 @@ class RecommendationPolicy:
                     self._offer(suggested, have, ControlType.IP_ALLOWLIST)
                     self._offer(suggested, have, ControlType.LEAST_PRIVILEGE)
                     self._offer(suggested, have, ControlType.NETWORK_SEGMENTATION)
-                if v.role_category in (RoleCategory.IT_SUPPORT, RoleCategory.CLOUD) or s.chain_influx > 0.15:
+                if v.role_category in (RoleCategory.IT_SUPPORT, RoleCategory.CLOUD) or s.chain_influx > segment_influx:
                     self._offer(suggested, have, ControlType.NETWORK_SEGMENTATION)
                     self._offer(suggested, have, ControlType.MONITORING)
                 if s.weakness >= 0.5:

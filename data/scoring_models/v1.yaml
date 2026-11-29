@@ -56,3 +56,9 @@ recommendations:
   remove_standalone: 0.7
   limit_standalone: 0.4
   remote_access_limit: true
+  # chain_influx = chain likelihood - own weakness: how much compromise probability a
+  # vendor inherits from vendors that hold trust into it (0 when nothing points at it).
+  # IT support vendors above this get "segment remote tooling" advice.
+  it_inbound_influx: 0.2
+  # Any vendor above this gets segmentation + monitoring suggested.
+  segment_influx: 0.15

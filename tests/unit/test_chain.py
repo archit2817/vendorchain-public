@@ -217,3 +217,58 @@ def test_chain_never_below_standalone_on_dense_graph() -> None:
              for u in vs for w in vs if u is not w]
     for s in prop.build_scores(scored, edges, org_damage=0.5):
         assert s.standalone_risk <= s.chain_risk <= 1.0
+
+
+def test_cycle_does_not_count_own_weakness_twice() -> None:
+    """A <-> B must give A the same likelihood as B -> A alone (B adds nothing new)."""
+    model = load_scoring_model("v1")
+    prop = ChainPropagator(model)
+    org = Organization(name="O", slug="o", data_criticality=0.6)
+    a, b = _vendor(org, "A", unverified=True), _vendor(org, "B", unverified=True)
+    scored = _score_all(model, org, [a, b])
+    one_way = [TrustEdge(org_id=org.id, from_vendor_id=b.id, to_vendor_id=a.id, strength=1.0)]
+    both = one_way + [TrustEdge(org_id=org.id, from_vendor_id=a.id, to_vendor_id=b.id, strength=1.0)]
+    assert abs(prop.propagate(scored, both)[a.id] - prop.propagate(scored, one_way)[a.id]) < 1e-9
+
+
+def test_acyclic_graph_matches_plain_iteration() -> None:
+    """The cycle correction must not change scores on graphs without cycles."""
+    model = load_scoring_model("v1")
+    prop = ChainPropagator(model)
+    org = Organization(name="O", slug="o", data_criticality=0.6)
+    vs = [_vendor(org, f"V{i}", unverified=i % 2 == 0) for i in range(5)]
+    scored = _score_all(model, org, vs)
+    edges = [TrustEdge(org_id=org.id, from_vendor_id=vs[i].id, to_vendor_id=vs[j].id, strength=0.7)
+             for i in range(5) for j in range(i + 1, 5)]
+    g = prop.build_graph(vs, edges)
+    plain = prop._noisy_or_fixed_point(g, {k: s.dims.weakness for k, s in scored.items()})
+    got = prop.propagate(scored, edges)
+    assert all(abs(got[k] - plain[k]) < 1e-9 for k in got)
+
+
+def test_top_path_is_strongest_route() -> None:
+    """Shown path must be the strongest route (product of strengths), as reach uses."""
+    model = load_scoring_model("v1")
+    prop = ChainPropagator(model)
+    org = Organization(name="O", slug="o", data_criticality=0.9)
+    entry = _vendor(org, "Entry")
+    weak_hop = _vendor(org, "WeakHop", unverified=True)
+    strong_hop = _vendor(org, "StrongHop")
+    scored = _score_all(model, org, [entry, weak_hop, strong_hop])
+    edges = [
+        TrustEdge(org_id=org.id, from_vendor_id=entry.id, to_vendor_id=None, strength=0.3),
+        TrustEdge(org_id=org.id, from_vendor_id=entry.id, to_vendor_id=weak_hop.id, strength=0.5),
+        TrustEdge(org_id=org.id, from_vendor_id=weak_hop.id, to_vendor_id=None, strength=0.5),
+        TrustEdge(org_id=org.id, from_vendor_id=entry.id, to_vendor_id=strong_hop.id, strength=0.9),
+        TrustEdge(org_id=org.id, from_vendor_id=strong_hop.id, to_vendor_id=None, strength=0.9),
+    ]
+    paths = prop.top_paths_to_org(scored, edges, entry.id)
+    assert [s.vendor_name for s in paths[0].nodes] == ["Entry", "StrongHop", "ORG"]
+    assert abs(paths[0].attenuation - 0.81) < 1e-9
+    assert [p.attenuation for p in paths] == sorted((p.attenuation for p in paths), reverse=True)
+
+
+def test_influx_thresholds_come_from_config() -> None:
+    model = load_scoring_model("v1")
+    cfg = model.recommendation_config
+    assert cfg["it_inbound_influx"] == 0.2 and cfg["segment_influx"] == 0.15
