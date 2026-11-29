@@ -2,7 +2,7 @@
 
 Multi-user third-party risk scoring for small businesses. List the vendors you depend on; VendorChain ranks which would hurt you most if compromised — **alone** and **through the trust chain** — and recommends remove / limit / watch.
 
-Built as a SoK guided implementation: hexagonal Python core, Streamlit UI, SQLite system of record seeded from a versioned JSON vendor-intel catalog.
+Built as a SoK guided implementation: hexagonal Python core, FastAPI web UI, SQLite system of record seeded from a versioned JSON vendor-intel catalog.
 
 ## Features
 
@@ -47,8 +47,6 @@ ngrok http 8000
 ```
 Send the ngrok HTTPS URL to teammates or graders.
 
-> Streamlit remains in the repo only as a legacy adapter; the primary UI is the web app.
-
 
 ### Tests
 
@@ -80,19 +78,19 @@ SQLite lives in the `vc_data` volume. Swap to Postgres later by setting `VENDORC
 ## Architecture
 
 ```
-adapters/streamlit  →  application services  →  domain (scoring, chain, policy)
+adapters/web        →  application services  →  domain (scoring, chain, policy)
 adapters/cli        →           ↓
                      infrastructure (SQLAlchemy repos, argon2, JSON seeder)
 ```
 
 - **JSON** (`data/catalog/`) = curated public intel, seeded into SQLite
 - **SQLite** = users, orgs, memberships, vendor graphs, assessment snapshots, audit
-- Domain never imports Streamlit or SQLAlchemy
+- Domain never imports the web framework or SQLAlchemy
 
 ## Security notes
 
 - Passwords hashed with **argon2id**
-- Sessions stored server-side; Streamlit keeps only the session token
+- Sessions stored server-side; the browser keeps only the session token (HttpOnly cookie)
 - Every use case checks org membership (fail closed); viewers cannot mutate
 - Graph size limits (`max_vendors_per_org`, `max_edges_per_org`)
 - Catalog/fixtures loaded only from the package `data/` directory
@@ -114,7 +112,7 @@ src/vendorchain/
   domain/           entities, scoring v1, chain propagator, policies
   application/      auth, org, vendor graph, assessment, what-if
   infrastructure/   SQLAlchemy, repos, seed, container
-  adapters/streamlit/
+  adapters/web/     FastAPI app, templates, static JS
   adapters/cli/
 data/catalog/       vendors_v1.json
 data/fixtures/      restaurant.json, target_2013.json
