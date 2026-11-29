@@ -12,6 +12,7 @@ from vendorchain.application.fixture_loader import apply_fixture_to_org, create_
 from vendorchain.domain.entities import ORG_DISPLAY_NAME, ORG_SINK_ID, User
 from vendorchain.domain.enums import (
     AccessLevel,
+    AssessmentKind,
     AttackPathTag,
     ControlType,
     DataClass,
@@ -216,12 +217,12 @@ def org_summary(org_id: str, user: User = Depends(current_user), app: AppContain
         org = app.orgs.get_org(user.id, org_id)
         vendors = app.vendors.list_vendors(user.id, org_id)
         edges = app.vendors.list_edges(user.id, org_id)
-        runs = app.assessments.list_runs(user.id, org_id, limit=1)
+        current = app.assessments.latest_baseline(user.id, org_id)
     except AppError as e:
         raise _err(e) from e
     top = None
-    if runs and runs[0].scores:
-        top = {"name": runs[0].scores[0].vendor_name, "chain": runs[0].scores[0].chain_risk}
+    if current and current.scores:
+        top = {"name": current.scores[0].vendor_name, "chain": current.scores[0].chain_risk}
     return {
         "org": {
             "id": org.id,
@@ -231,7 +232,7 @@ def org_summary(org_id: str, user: User = Depends(current_user), app: AppContain
         },
         "vendor_count": len(vendors),
         "edge_count": len(edges),
-        "has_run": bool(runs),
+        "has_run": current is not None,
         "top": top,
     }
 
@@ -382,9 +383,15 @@ def assess(org_id: str, user: User = Depends(current_user), app: AppContainer = 
 
 
 @router.get("/orgs/{org_id}/runs")
-def list_runs(org_id: str, user: User = Depends(current_user), app: AppContainer = Depends(get_app)):
+def list_runs(
+    org_id: str,
+    kind: AssessmentKind | None = None,
+    user: User = Depends(current_user),
+    app: AppContainer = Depends(get_app),
+):
+    """Recent runs, newest first; ?kind=baseline returns only real rankings."""
     try:
-        runs = app.assessments.list_runs(user.id, org_id, limit=20)
+        runs = app.assessments.list_runs(user.id, org_id, limit=20, kind=kind)
     except AppError as e:
         raise _err(e) from e
     return [_run_out(r) for r in runs]
@@ -395,8 +402,8 @@ def what_if(
     org_id: str, body: WhatIfIn, user: User = Depends(current_user), app: AppContainer = Depends(get_app)
 ):
     try:
-        runs = app.assessments.list_runs(user.id, org_id, limit=1)
-        parent = runs[0].id if runs else None
+        current = app.assessments.latest_baseline(user.id, org_id)
+        parent = current.id if current else None
         run = app.scenarios.run_what_if(
             user.id,
             org_id,

@@ -325,11 +325,11 @@ def render_sidebar(app, user, org_id: str) -> str:
 
     vendors = app.vendors.list_vendors(user.id, selected)
     edges = app.vendors.list_edges(user.id, selected)
-    runs = app.assessments.list_runs(user.id, selected, limit=1)
+    current = app.assessments.latest_baseline(user.id, selected)
     st.sidebar.markdown("#### Your checklist")
     st.sidebar.write(("✓" if vendors else "○") + " Listed your companies")
     st.sidebar.write(("✓" if edges else "○") + " Mapped connections")
-    st.sidebar.write(("✓" if runs else "○") + " Saw your ranking")
+    st.sidebar.write(("✓" if current else "○") + " Saw your ranking")
     return selected
 
 
@@ -337,7 +337,7 @@ def page_overview(app, user, org_id: str) -> None:
     org = app.orgs.get_org(user.id, org_id)
     vendors = app.vendors.list_vendors(user.id, org_id)
     edges = app.vendors.list_edges(user.id, org_id)
-    runs = app.assessments.list_runs(user.id, org_id, limit=1)
+    current = app.assessments.latest_baseline(user.id, org_id)
 
     html(
         f"""
@@ -353,8 +353,8 @@ def page_overview(app, user, org_id: str) -> None:
     )
 
     top = "—"
-    if runs and runs[0].scores:
-        s = runs[0].scores[0]
+    if current and current.scores:
+        s = current.scores[0]
         top = s.vendor_name
 
     html(
@@ -386,7 +386,7 @@ def page_overview(app, user, org_id: str) -> None:
             </div>
             """
         )
-    elif not runs:
+    elif current is None:
         html(
             """
             <div class="vc-banner">

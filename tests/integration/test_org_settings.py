@@ -8,15 +8,17 @@ from pydantic import ValidationError
 from vendorchain.adapters.web.api import (
     OrgUpdateIn,
     RegisterIn,
+    WhatIfIn,
     _run_out,
     list_runs,
     org_summary,
     register,
     update_org,
+    what_if,
 )
 from vendorchain.application.csv_import import import_vendors_csv
 from vendorchain.domain.entities import ORG_SINK_ID, PathStep, RiskPath
-from vendorchain.domain.enums import Role
+from vendorchain.domain.enums import AssessmentKind, Role
 from vendorchain.infrastructure.container import bootstrap_app, build_container
 from vendorchain.infrastructure.db import get_session_factory, reset_engine
 
@@ -72,7 +74,7 @@ def test_no_vendors_saves_without_rescoring(app) -> None:
     user = app.auth.resolve_user(app.auth.login("empty@example.com", "password12345").token)
     res = update_org(out["org_id"], OrgUpdateIn(data_criticality=0.35), user, app)
     assert res["rescored"] is False
-    assert list_runs(out["org_id"], user, app) == []
+    assert list_runs(out["org_id"], None, user, app) == []
 
 
 def test_out_of_range_criticality_is_rejected() -> None:
@@ -110,3 +112,26 @@ def test_runs_saved_with_old_org_label_are_relabeled(app) -> None:
     out = _run_out(run)
     assert out["scores"][0]["path"] == f"{s.vendor_name} → Your business"
     assert out["advice"][0]["why"] == f"Top path into your business: {s.vendor_name} → Your business."
+
+
+def test_try_a_fix_does_not_replace_the_current_ranking(app) -> None:
+    """After a what-if, Home and Your ranking must still show the real (baseline) ranking."""
+    user, org_id = _owner_with_vendors(app)
+    baseline = app.assessments.latest_baseline(user.id, org_id)
+    msp = next(s for s in baseline.scores if s.vendor_name == "Local IT MSP")
+
+    fix = what_if(org_id, WhatIfIn(vendor_id=msp.vendor_id, access_level="read",
+                                   controls=["mfa_enforced"]), user, app)
+
+    # The what-if is saved and is the newest run overall...
+    assert app.assessments.list_runs(user.id, org_id, limit=1)[0].kind == AssessmentKind.WHAT_IF
+    # ...but everything that shows "the ranking" still uses the baseline.
+    assert app.assessments.latest_baseline(user.id, org_id).id == baseline.id
+    shown = list_runs(org_id, AssessmentKind.BASELINE, user, app)
+    assert [r["id"] for r in shown] == [baseline.id]
+    summary = org_summary(org_id, user, app)
+    assert summary["top"]["chain"] == baseline.scores[0].chain_risk
+    # The what-if is compared against the baseline, not against an earlier what-if.
+    assert app.assessments.get_run(user.id, org_id, fix["id"]).parent_run_id == baseline.id
+    # Unfiltered history still lists both.
+    assert {r["kind"] for r in list_runs(org_id, None, user, app)} == {"baseline", "what_if"}

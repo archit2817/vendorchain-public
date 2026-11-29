@@ -92,7 +92,8 @@ async function ensureRankLoaded() {
     return;
   }
   try {
-    const runs = await api(`/api/orgs/${state.orgId}/runs`);
+    // Only real rankings: a "Try a fix" what-if must not replace the current ranking.
+    const runs = await api(`/api/orgs/${state.orgId}/runs?kind=baseline`);
     if (runs.length) {
       renderRank(runs[0]);
       return;
