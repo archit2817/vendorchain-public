@@ -263,7 +263,7 @@ def test_top_path_is_strongest_route() -> None:
         TrustEdge(org_id=org.id, from_vendor_id=strong_hop.id, to_vendor_id=None, strength=0.9),
     ]
     paths = prop.top_paths_to_org(scored, edges, entry.id)
-    assert [s.vendor_name for s in paths[0].nodes] == ["Entry", "StrongHop", "ORG"]
+    assert [s.vendor_name for s in paths[0].nodes] == ["Entry", "StrongHop", "Your business"]
     assert abs(paths[0].attenuation - 0.81) < 1e-9
     assert [p.attenuation for p in paths] == sorted((p.attenuation for p in paths), reverse=True)
 

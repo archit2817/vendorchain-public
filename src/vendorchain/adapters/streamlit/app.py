@@ -18,6 +18,7 @@ from vendorchain.adapters.streamlit.state import (
 from vendorchain.adapters.streamlit.styles import block, inject_styles
 from vendorchain.application.errors import AppError
 from vendorchain.application.fixture_loader import apply_fixture_to_org, create_org_from_fixture
+from vendorchain.domain.entities import ORG_DISPLAY_NAME
 from vendorchain.domain.enums import (
     AccessLevel,
     AttackPathTag,
@@ -575,7 +576,7 @@ def page_graph(app, user, org_id: str) -> None:
             rows.append(
                 {
                     "From": by_id.get(e.from_vendor_id, "?"),
-                    "To": by_id.get(e.to_vendor_id, "ORG") if e.to_vendor_id else "ORG",
+                    "To": by_id.get(e.to_vendor_id, ORG_DISPLAY_NAME) if e.to_vendor_id else ORG_DISPLAY_NAME,
                     "Strength": e.strength,
                     "Attack path": e.attack_path_tag.value if e.attack_path_tag else "—",
                 }
@@ -583,12 +584,12 @@ def page_graph(app, user, org_id: str) -> None:
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
         g = nx.DiGraph()
-        g.add_node("ORG")
+        g.add_node(ORG_DISPLAY_NAME)
         for v in vendors:
             g.add_node(v.name)
         for e in edges:
             src = by_id.get(e.from_vendor_id, e.from_vendor_id)
-            dst = by_id.get(e.to_vendor_id, "ORG") if e.to_vendor_id else "ORG"
+            dst = by_id.get(e.to_vendor_id, ORG_DISPLAY_NAME) if e.to_vendor_id else ORG_DISPLAY_NAME
             g.add_edge(src, dst)
         st.caption("Connectivity (text map): " + " · ".join(f"{u}→{v}" for u, v in g.edges()))
     else:

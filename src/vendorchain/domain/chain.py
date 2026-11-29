@@ -7,6 +7,7 @@ from itertools import pairwise
 import networkx as nx
 
 from vendorchain.domain.entities import (
+    ORG_DISPLAY_NAME,
     ORG_SINK_ID,
     PathStep,
     RiskPath,
@@ -205,7 +206,7 @@ class ChainPropagator:
             return []
 
         name_of = {vid: sn.vendor.name for vid, sn in scored.items()}
-        name_of[ORG_SINK_ID] = "ORG"
+        name_of[ORG_SINK_ID] = ORG_DISPLAY_NAME
         found: list[RiskPath] = []
         for nodes in nx.shortest_simple_paths(h, vendor_id, ORG_SINK_ID, weight="cost"):
             atten = math.prod(h[a][b]["strength"] for a, b in pairwise(nodes))

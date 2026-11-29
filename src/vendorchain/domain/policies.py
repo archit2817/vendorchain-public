@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from vendorchain.domain.entities import Recommendation, VendorInstance, VendorScore
+from vendorchain.domain.entities import (
+    ORG_DISPLAY_NAME,
+    Recommendation,
+    VendorInstance,
+    VendorScore,
+)
 from vendorchain.domain.enums import AccessLevel, ControlType, RecommendationAction, RoleCategory
 from vendorchain.domain.scoring import ScoringModel
 
@@ -86,7 +91,7 @@ class RecommendationPolicy:
 
             if s.top_paths:
                 path = " → ".join(p.vendor_name for p in s.top_paths[0].nodes)
-                rationale_parts.append(f"Top path to ORG: {path}.")
+                rationale_parts.append(f"Top path into {ORG_DISPLAY_NAME.lower()}: {path}.")
 
             if v:
                 have = {c.value for c in v.controls}

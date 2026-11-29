@@ -9,7 +9,7 @@ from vendorchain.adapters.web.deps import current_user, get_app
 from vendorchain.application.csv_import import import_vendors_csv
 from vendorchain.application.errors import AppError
 from vendorchain.application.fixture_loader import apply_fixture_to_org, create_org_from_fixture
-from vendorchain.domain.entities import User
+from vendorchain.domain.entities import ORG_DISPLAY_NAME, ORG_SINK_ID, User
 from vendorchain.domain.enums import (
     AccessLevel,
     AttackPathTag,
@@ -51,6 +51,11 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: str
     password: str
+
+
+class OrgUpdateIn(BaseModel):
+    # How bad a customer-data leak would be for this business (0-1).
+    data_criticality: float = Field(ge=0.0, le=1.0)
 
 
 class OrgIn(BaseModel):
@@ -184,6 +189,25 @@ def create_org(body: OrgIn, user: User = Depends(current_user), app: AppContaine
     except AppError as e:
         raise _err(e) from e
     return {"id": org.id, "name": org.name, "slug": org.slug}
+
+
+@router.patch("/orgs/{org_id}")
+def update_org(
+    org_id: str,
+    body: OrgUpdateIn,
+    user: User = Depends(current_user),
+    app: AppContainer = Depends(get_app),
+):
+    """Change the business's criticality and re-score so the saved ranking matches it."""
+    try:
+        org = app.orgs.update_org_profile(user.id, org_id, data_criticality=body.data_criticality)
+        rescored = False
+        if app.vendors.list_vendors(user.id, org_id):
+            app.assessments.run_baseline(user.id, org_id)
+            rescored = True
+    except AppError as e:
+        raise _err(e) from e
+    return {"id": org.id, "data_criticality": org.data_criticality, "rescored": rescored}
 
 
 @router.get("/orgs/{org_id}/summary")
@@ -441,6 +465,19 @@ def fixtures(body: FixtureIn, user: User = Depends(current_user), app: AppContai
         raise _err(e) from e
 
 
+def _path_names(path) -> str:
+    # Runs saved before the rename store the org node as "ORG"; show the new label.
+    return " → ".join(
+        ORG_DISPLAY_NAME if n.vendor_id == ORG_SINK_ID else n.vendor_name for n in path.nodes
+    )
+
+
+def _rationale(text: str) -> str:
+    return text.replace("Top path to ORG:", f"Top path into {ORG_DISPLAY_NAME.lower()}:").replace(
+        " → ORG.", f" → {ORG_DISPLAY_NAME}."
+    )
+
+
 def _run_out(run) -> dict:
     action_map = {
         "remove": "Stop using / cut off",
@@ -461,9 +498,7 @@ def _run_out(run) -> dict:
                 "damage": round(s.damage, 3),
                 "alone": round(s.standalone_risk, 3),
                 "chain": round(s.chain_risk, 3),
-                "path": " → ".join(p.vendor_name for p in s.top_paths[0].nodes)
-                if s.top_paths
-                else "",
+                "path": _path_names(s.top_paths[0]) if s.top_paths else "",
             }
             for s in run.scores
         ],
@@ -472,7 +507,7 @@ def _run_out(run) -> dict:
                 "vendor": r.vendor_name,
                 "action": r.action.value,
                 "action_label": action_map.get(r.action.value, r.action.value),
-                "why": r.rationale,
+                "why": _rationale(r.rationale),
             }
             for r in run.recommendations
         ],

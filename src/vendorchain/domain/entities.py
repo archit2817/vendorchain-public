@@ -195,3 +195,5 @@ class Session:
 
 
 ORG_SINK_ID = "__ORG__"
+# How the organization node is shown to people in paths and advice.
+ORG_DISPLAY_NAME = "Your business"

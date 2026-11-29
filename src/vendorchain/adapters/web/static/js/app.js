@@ -263,6 +263,30 @@ async function loadCatalog() {
   });
 }
 
+const CRIT_OPTIONS = { "0.35": "Not very bad", "0.6": "Somewhat bad", "0.85": "Very bad" };
+
+// Show the business's current criticality; values set elsewhere (e.g. 0.95 in the
+// Target sample) get their own "Custom" entry so they aren't silently changed.
+function renderCritControl(org) {
+  const sel = $("home-crit");
+  const current = String(Number(org.data_criticality));
+  sel.innerHTML = Object.entries(CRIT_OPTIONS)
+    .map(([v, label]) => `<option value="${v}">${label}</option>`).join("");
+  if (!CRIT_OPTIONS[current]) {
+    const opt = document.createElement("option");
+    opt.value = current;
+    opt.textContent = `Custom (${current})`;
+    sel.appendChild(opt);
+  }
+  sel.value = current;
+  const role = state.me?.orgs.find((o) => o.id === org.id)?.role;
+  const owner = role === "owner";
+  sel.disabled = !owner;
+  $("save-crit").disabled = !owner;
+  $("crit-msg").textContent = owner ? "" : "Only the business owner can change this.";
+  $("crit-err").textContent = "";
+}
+
 async function refreshOrgData(opts = {}) {
   const { keepView = false, clearRun = false } = opts;
   if (!state.orgId) {
@@ -286,6 +310,7 @@ async function refreshOrgData(opts = {}) {
   $("c3").textContent = (summary.has_run ? "✓" : "○") + " Saw ranking";
   $("c3").classList.toggle("done", !!summary.has_run);
 
+  renderCritControl(summary.org);
   const example = isExampleOrg(summary.org.name);
   $("example-banner").classList.toggle("hidden", !example);
   $("home-title").textContent = summary.org.name;
@@ -380,6 +405,26 @@ document.querySelectorAll(".nav button").forEach((b) => {
 $("logout").onclick = async () => {
   await api("/api/auth/logout", { method: "POST", body: "{}" });
   location.href = "/";
+};
+
+$("save-crit").onclick = async () => {
+  $("crit-err").textContent = "";
+  $("crit-msg").textContent = "";
+  const value = Number($("home-crit").value);
+  try {
+    const out = await api(`/api/orgs/${state.orgId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ data_criticality: value }),
+    });
+    const org = state.me?.orgs.find((o) => o.id === state.orgId);
+    if (org) org.data_criticality = out.data_criticality;
+    await refreshOrgData({ clearRun: true, keepView: true });
+    $("crit-msg").textContent = out.rescored
+      ? "Saved. Your ranking has been updated."
+      : "Saved. It will be used when you add vendors.";
+  } catch (ex) {
+    $("crit-err").textContent = ex.message;
+  }
 };
 
 $("add-org").onclick = () => {

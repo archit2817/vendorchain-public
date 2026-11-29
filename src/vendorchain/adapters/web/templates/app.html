@@ -86,6 +86,19 @@
         <div class="mini-diagram" id="home-chain" aria-label="Your vendor connections"></div>
         <div class="stats" id="home-stats"></div>
         <div class="tip" id="home-tip"></div>
+        <div class="panel" id="crit-panel" style="margin-top:1rem">
+          <label for="home-crit">If customer info leaked, how bad would it be?</label>
+          <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+            <select id="home-crit" style="flex:1;min-width:12rem">
+              <option value="0.35">Not very bad</option>
+              <option value="0.6">Somewhat bad</option>
+              <option value="0.85">Very bad</option>
+            </select>
+            <button class="btn-app" id="save-crit" type="button">Save</button>
+          </div>
+          <p class="lede" id="crit-msg" style="margin:.5rem 0 0"></p>
+          <p class="err" id="crit-err"></p>
+        </div>
       </section>
 
       <section id="view-vendors" class="hidden">
