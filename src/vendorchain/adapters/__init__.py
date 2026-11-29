@@ -1,1 +1,1 @@
-"""External adapters: Streamlit UI and CLI."""
+"""External adapters: FastAPI web app and CLI."""

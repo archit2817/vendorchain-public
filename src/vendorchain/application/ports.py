@@ -15,7 +15,7 @@ from vendorchain.domain.entities import (
     User,
     VendorInstance,
 )
-from vendorchain.domain.enums import Role
+from vendorchain.domain.enums import AssessmentKind, Role
 
 
 class UnitOfWork(Protocol):
@@ -83,7 +83,9 @@ class VendorGraphRepo(Protocol):
 class AssessmentRepo(Protocol):
     def add(self, run: AssessmentRun) -> AssessmentRun: ...
     def get(self, org_id: str, run_id: str) -> AssessmentRun | None: ...
-    def list_for_org(self, org_id: str, limit: int = 50) -> list[AssessmentRun]: ...
+    def list_for_org(
+        self, org_id: str, limit: int = 50, kind: AssessmentKind | None = None
+    ) -> list[AssessmentRun]: ...
 
 
 class AuditRepo(Protocol):

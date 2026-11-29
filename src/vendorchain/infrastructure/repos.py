@@ -12,12 +12,14 @@ from vendorchain.domain.entities import (
     InviteToken,
     Membership,
     Organization,
-    Session as DomainSession,
     TrustEdge,
     User,
     VendorInstance,
 )
-from vendorchain.domain.enums import Role
+from vendorchain.domain.entities import (
+    Session as DomainSession,
+)
+from vendorchain.domain.enums import AssessmentKind, Role
 from vendorchain.infrastructure import models as m
 from vendorchain.infrastructure.mappers import (
     assessment_to_domain,
@@ -389,12 +391,14 @@ class SqlAssessmentRepo:
             return None
         return assessment_to_domain(row)
 
-    def list_for_org(self, org_id: str, limit: int = 50) -> list[AssessmentRun]:
+    def list_for_org(
+        self, org_id: str, limit: int = 50, kind: AssessmentKind | None = None
+    ) -> list[AssessmentRun]:
+        q = select(m.AssessmentRunRow).where(m.AssessmentRunRow.org_id == org_id)
+        if kind is not None:
+            q = q.where(m.AssessmentRunRow.kind == kind.value)
         rows = self.s.scalars(
-            select(m.AssessmentRunRow)
-            .where(m.AssessmentRunRow.org_id == org_id)
-            .order_by(m.AssessmentRunRow.created_at.desc())
-            .limit(limit)
+            q.order_by(m.AssessmentRunRow.created_at.desc()).limit(limit)
         ).all()
         return [assessment_to_domain(r) for r in rows]
 

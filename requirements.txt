@@ -7,5 +7,3 @@ pydantic-settings>=2.6.0
 argon2-cffi>=23.1.0
 networkx>=3.4.2
 pyyaml>=6.0.2
-streamlit>=1.40.0
-pandas>=2.2.0

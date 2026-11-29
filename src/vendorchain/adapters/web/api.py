@@ -9,9 +9,10 @@ from vendorchain.adapters.web.deps import current_user, get_app
 from vendorchain.application.csv_import import import_vendors_csv
 from vendorchain.application.errors import AppError
 from vendorchain.application.fixture_loader import apply_fixture_to_org, create_org_from_fixture
-from vendorchain.domain.entities import User
+from vendorchain.domain.entities import ORG_DISPLAY_NAME, ORG_SINK_ID, User
 from vendorchain.domain.enums import (
     AccessLevel,
+    AssessmentKind,
     AttackPathTag,
     ControlType,
     DataClass,
@@ -24,14 +25,26 @@ router = APIRouter(prefix="/api")
 
 
 def _slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
-    return slug[:80] or "my-business"
+    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower())
+    # Trim after truncating so a cut at a hyphen can't leave "foo-" (rejected by the org service).
+    return slug[:80].strip("-") or "my-business"
+
+
+def _unique_slug(app: AppContainer, name: str) -> str:
+    base = _slugify(name)
+    slug = base
+    n = 1
+    while app.orgs.orgs.get_by_slug(slug):
+        slug = f"{base}-{n}"
+        n += 1
+    return slug
 
 
 class RegisterIn(BaseModel):
     email: str
     password: str = Field(min_length=10)
-    business_name: str = Field(min_length=1, max_length=200)
+    # Optional: leave blank to skip and add the business later from the app.
+    business_name: str | None = Field(default=None, max_length=200)
     industry: str = "other"
     data_criticality: float = 0.6
 
@@ -41,9 +54,14 @@ class LoginIn(BaseModel):
     password: str
 
 
+class OrgUpdateIn(BaseModel):
+    # How bad a customer-data leak would be for this business (0-1).
+    data_criticality: float = Field(ge=0.0, le=1.0)
+
+
 class OrgIn(BaseModel):
     name: str
-    slug: str
+    slug: str | None = None  # derived from name when blank
     industry: str = "other"
     data_criticality: float = 0.6
 
@@ -99,23 +117,24 @@ def register(body: RegisterIn, response: Response, app: AppContainer = Depends(g
     try:
         user = app.auth.register(body.email, body.password)
         session = app.auth.login(body.email, body.password)
-        base = _slugify(body.business_name)
-        slug = base
-        n = 1
-        while app.orgs.orgs.get_by_slug(slug):
-            slug = f"{base}-{n}"
-            n += 1
-        org = app.orgs.create_org(
-            user.id,
-            body.business_name.strip(),
-            slug,
-            industry=body.industry or "other",
-            data_criticality=body.data_criticality,
-        )
+        org = None
+        name = (body.business_name or "").strip()
+        if name:
+            org = app.orgs.create_org(
+                user.id,
+                name,
+                _unique_slug(app, name),
+                industry=body.industry or "other",
+                data_criticality=body.data_criticality,
+            )
     except AppError as e:
         raise _err(e) from e
     response.set_cookie("vc_session", session.token, httponly=True, samesite="lax")
-    return {"ok": True, "org_id": org.id, "org_name": org.name}
+    return {
+        "ok": True,
+        "org_id": org.id if org else None,
+        "org_name": org.name if org else None,
+    }
 
 
 @router.post("/auth/login")
@@ -160,10 +179,11 @@ def me(user: User = Depends(current_user), app: AppContainer = Depends(get_app))
 @router.post("/orgs")
 def create_org(body: OrgIn, user: User = Depends(current_user), app: AppContainer = Depends(get_app)):
     try:
+        slug = (body.slug or "").strip() or _unique_slug(app, body.name)
         org = app.orgs.create_org(
             user.id,
             body.name,
-            body.slug,
+            slug,
             industry=body.industry,
             data_criticality=body.data_criticality,
         )
@@ -172,18 +192,37 @@ def create_org(body: OrgIn, user: User = Depends(current_user), app: AppContaine
     return {"id": org.id, "name": org.name, "slug": org.slug}
 
 
+@router.patch("/orgs/{org_id}")
+def update_org(
+    org_id: str,
+    body: OrgUpdateIn,
+    user: User = Depends(current_user),
+    app: AppContainer = Depends(get_app),
+):
+    """Change the business's criticality and re-score so the saved ranking matches it."""
+    try:
+        org = app.orgs.update_org_profile(user.id, org_id, data_criticality=body.data_criticality)
+        rescored = False
+        if app.vendors.list_vendors(user.id, org_id):
+            app.assessments.run_baseline(user.id, org_id)
+            rescored = True
+    except AppError as e:
+        raise _err(e) from e
+    return {"id": org.id, "data_criticality": org.data_criticality, "rescored": rescored}
+
+
 @router.get("/orgs/{org_id}/summary")
 def org_summary(org_id: str, user: User = Depends(current_user), app: AppContainer = Depends(get_app)):
     try:
         org = app.orgs.get_org(user.id, org_id)
         vendors = app.vendors.list_vendors(user.id, org_id)
         edges = app.vendors.list_edges(user.id, org_id)
-        runs = app.assessments.list_runs(user.id, org_id, limit=1)
+        current = app.assessments.latest_baseline(user.id, org_id)
     except AppError as e:
         raise _err(e) from e
     top = None
-    if runs and runs[0].scores:
-        top = {"name": runs[0].scores[0].vendor_name, "chain": runs[0].scores[0].chain_risk}
+    if current and current.scores:
+        top = {"name": current.scores[0].vendor_name, "chain": current.scores[0].chain_risk}
     return {
         "org": {
             "id": org.id,
@@ -193,7 +232,7 @@ def org_summary(org_id: str, user: User = Depends(current_user), app: AppContain
         },
         "vendor_count": len(vendors),
         "edge_count": len(edges),
-        "has_run": bool(runs),
+        "has_run": current is not None,
         "top": top,
     }
 
@@ -344,9 +383,15 @@ def assess(org_id: str, user: User = Depends(current_user), app: AppContainer = 
 
 
 @router.get("/orgs/{org_id}/runs")
-def list_runs(org_id: str, user: User = Depends(current_user), app: AppContainer = Depends(get_app)):
+def list_runs(
+    org_id: str,
+    kind: AssessmentKind | None = None,
+    user: User = Depends(current_user),
+    app: AppContainer = Depends(get_app),
+):
+    """Recent runs, newest first; ?kind=baseline returns only real rankings."""
     try:
-        runs = app.assessments.list_runs(user.id, org_id, limit=20)
+        runs = app.assessments.list_runs(user.id, org_id, limit=20, kind=kind)
     except AppError as e:
         raise _err(e) from e
     return [_run_out(r) for r in runs]
@@ -357,8 +402,8 @@ def what_if(
     org_id: str, body: WhatIfIn, user: User = Depends(current_user), app: AppContainer = Depends(get_app)
 ):
     try:
-        runs = app.assessments.list_runs(user.id, org_id, limit=1)
-        parent = runs[0].id if runs else None
+        current = app.assessments.latest_baseline(user.id, org_id)
+        parent = current.id if current else None
         run = app.scenarios.run_what_if(
             user.id,
             org_id,
@@ -427,6 +472,19 @@ def fixtures(body: FixtureIn, user: User = Depends(current_user), app: AppContai
         raise _err(e) from e
 
 
+def _path_names(path) -> str:
+    # Runs saved before the rename store the org node as "ORG"; show the new label.
+    return " → ".join(
+        ORG_DISPLAY_NAME if n.vendor_id == ORG_SINK_ID else n.vendor_name for n in path.nodes
+    )
+
+
+def _rationale(text: str) -> str:
+    return text.replace("Top path to ORG:", f"Top path into {ORG_DISPLAY_NAME.lower()}:").replace(
+        " → ORG.", f" → {ORG_DISPLAY_NAME}."
+    )
+
+
 def _run_out(run) -> dict:
     action_map = {
         "remove": "Stop using / cut off",
@@ -447,9 +505,7 @@ def _run_out(run) -> dict:
                 "damage": round(s.damage, 3),
                 "alone": round(s.standalone_risk, 3),
                 "chain": round(s.chain_risk, 3),
-                "path": " → ".join(p.vendor_name for p in s.top_paths[0].nodes)
-                if s.top_paths
-                else "",
+                "path": _path_names(s.top_paths[0]) if s.top_paths else "",
             }
             for s in run.scores
         ],
@@ -458,7 +514,7 @@ def _run_out(run) -> dict:
                 "vendor": r.vendor_name,
                 "action": r.action.value,
                 "action_label": action_map.get(r.action.value, r.action.value),
-                "why": r.rationale,
+                "why": _rationale(r.rationale),
             }
             for r in run.recommendations
         ],

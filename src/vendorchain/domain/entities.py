@@ -144,6 +144,8 @@ class VendorScore:
     top_paths: list[RiskPath] = field(default_factory=list)
     unverified: bool = False
     concentration_flag: bool = False
+    # Increase in damage from what this vendor can reach through outbound trust.
+    chain_reach: float = 0.0
 
 
 @dataclass
@@ -193,3 +195,5 @@ class Session:
 
 
 ORG_SINK_ID = "__ORG__"
+# How the organization node is shown to people in paths and advice.
+ORG_DISPLAY_NAME = "Your business"

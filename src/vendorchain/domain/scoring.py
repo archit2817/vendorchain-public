@@ -55,6 +55,8 @@ class ScoringModel(Protocol):
 
     def combine_chain(self, standalone: float, influx: float, damage: float) -> float: ...
 
+    def chain_score(self, access: float, likelihood: float, damage: float) -> float: ...
+
     @property
     def chain_config(self) -> dict[str, Any]: ...
 
@@ -165,9 +167,21 @@ class ScoringModelV1:
         )
 
     def combine_chain(self, standalone: float, influx: float, damage: float) -> float:
-        # Blend standalone risk with inbound chain pressure, weighted by damage
-        blended = _clamp(standalone + (1.0 - standalone) * influx * (0.5 + 0.5 * damage))
-        return blended
+        """Deprecated (pre-fix blend); kept for API compatibility, no longer used."""
+        return _clamp(standalone + (1.0 - standalone) * influx * (0.5 + 0.5 * damage))
+
+    def chain_score(self, access: float, likelihood: float, damage: float) -> float:
+        """Chain-aware risk: the standalone formula applied to chain inputs.
+
+        likelihood = weakness raised by compromise inherited through inbound trust;
+        damage = own damage raised to the worst damage reachable through outbound
+        trust. With no edges this equals standalone risk exactly.
+        """
+        w = self._cfg["weights"]
+        return weighted_geometric_mean(
+            [access, likelihood, damage],
+            [float(w["access"]), float(w["weakness"]), float(w["damage"])],
+        )
 
 
 def default_model_path() -> Path:

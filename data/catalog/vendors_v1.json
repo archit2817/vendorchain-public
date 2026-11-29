@@ -216,6 +216,16 @@
       "notes": "HVAC vendor used in Target breach replay"
     },
     {
+      "slug": "fazio-mechanical-pre2013",
+      "name": "Fazio Mechanical Services (pre-2013)",
+      "certs": [],
+      "mfa_support": "none",
+      "confidence": 0.5,
+      "attack_path_tags": ["stolen_login", "remote_access"],
+      "breach_history": [],
+      "notes": "Fazio as a customer could have seen it before the Target breach: no recorded incidents. Used by target_2013_preincident.json to avoid hindsight."
+    },
+    {
       "slug": "cloudflare",
       "name": "Cloudflare",
       "certs": ["SOC2"],

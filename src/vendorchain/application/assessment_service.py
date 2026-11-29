@@ -70,7 +70,9 @@ class AssessmentService:
             dims = self.model.score_vendor(v, org, cat)
             scored[v.id] = ScoredNode(vendor=v, dims=dims)
         concentration = self._concentration_ids(vendors)
-        scores = self.propagator.build_scores(scored, edges, concentration_ids=concentration)
+        scores = self.propagator.build_scores(
+            scored, edges, concentration_ids=concentration, org_damage=org.data_criticality
+        )
         recs = self.policy.recommend(scores, {v.id: v for v in vendors})
         return scores, recs
 
@@ -102,9 +104,21 @@ class AssessmentService:
         self.uow.commit()
         return run
 
-    def list_runs(self, actor_id: str, org_id: str, limit: int = 50) -> list[AssessmentRun]:
+    def list_runs(
+        self,
+        actor_id: str,
+        org_id: str,
+        limit: int = 50,
+        kind: AssessmentKind | None = None,
+    ) -> list[AssessmentRun]:
         require_membership(self.memberships, org_id, actor_id)
-        return self.assessments.list_for_org(org_id, limit=limit)
+        return self.assessments.list_for_org(org_id, limit=limit, kind=kind)
+
+    def latest_baseline(self, actor_id: str, org_id: str) -> AssessmentRun | None:
+        """The business's current ranking. What-if runs ("Try a fix") are excluded:
+        they are hypothetical and must not replace the real ranking."""
+        runs = self.list_runs(actor_id, org_id, limit=1, kind=AssessmentKind.BASELINE)
+        return runs[0] if runs else None
 
     def get_run(self, actor_id: str, org_id: str, run_id: str) -> AssessmentRun | None:
         require_membership(self.memberships, org_id, actor_id)
